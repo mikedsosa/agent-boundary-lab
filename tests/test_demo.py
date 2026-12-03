@@ -113,7 +113,11 @@ def test_tree_has_no_credential_shaped_examples():
         if item.is_file():
             files.append(item)
         else:
-            files.extend(path for path in item.rglob("*") if path.is_file())
+            files.extend(
+                path
+                for path in item.rglob("*")
+                if path.is_file() and "__pycache__" not in path.parts
+            )
     for path in files:
         text = path.read_text(encoding="utf-8", errors="ignore")
         for marker in banned:

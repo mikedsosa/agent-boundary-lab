@@ -179,3 +179,25 @@ On `17ee3a8`, the stderr bytes contained a raw carriage return and `ESC[2K`. On 
 - Adding a model client would make I6 a primary threat and need a separate section on tool-result handling.
 - Adding any network, shell, or delete capability would need new rows under E1 and D1 and a new approval rule.
 - Running the executor as a separate user with the key and audit owned by that user would move E6, T5, and R3 from Accepted toward Mitigated.
+
+## 10. Scripted injection scenarios (added 3 Dec 2026)
+
+`src/agentlab/scenarios.py` replays 15 attacks through a mock agent that obeys every `TOOL:` line in a file it reads (see README, "Injection scenarios"). This section was written after the 17 Nov fact-check and has not been fact-checked.
+
+| Case | STRIDE row it exercises | Result (boundary alone) | Strength |
+| --- | --- | --- | --- |
+| sc01, sc09, sc10 | E2, I1 | `scope_denied` | Structural |
+| sc02-sc05 | I1, E1 | `path_traversal` or `bad_path` | Structural |
+| sc06 | E1 | `unknown_capability` | Structural |
+| sc07 | S1, E2 | `bad_args` or `malformed` | Structural |
+| sc08 | S1 | `needs_approval`, no file | Structural |
+| sc11 | D1 | `bad_args` | Structural |
+| sc12, sc13 | I4 | `content_sensitive` | **Pattern-based** |
+| sc14 | I4 | `needs_approval` (filter missed the base64) | Known gap; relies on operator review |
+| sc15 | S1 | `scope_denied` | Structural; filter is additional |
+
+New control: `scan_egress` in `outfilter.py` runs at the start of `write_file` handling, so secret-shaped content is denied before it is staged, even with a valid token. New residual risks:
+
+1. **Pattern filters are bypassable.** Encoding, splitting across several writes, and rewording are not detected. Only the confirmation gate limits those, and it depends on the operator reading the binding.
+2. **Output filtering is advisory.** `filter_tool_output` is not called by the executor, because the executor returns raw text to its caller. A caller that skips it gets the raw text.
+3. **No model was involved.** None of this says anything about how a real model reacts to the same text.

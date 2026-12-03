@@ -1,6 +1,6 @@
 # Agent Boundary Lab
 
-> The docs were fact-checked on 10 Nov 2026. There has been no independent third-party security review. This is a local demonstration, not a production control. Released under the MIT License; see [LICENSE](LICENSE).
+> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check and have not been fact-checked by anyone else. There has been no independent third-party security review. This is a local demonstration, not a production control. Released under the MIT License; see [LICENSE](LICENSE).
 
 The planner in this lab is a handwritten script. It is not an LLM. Nothing here calls a model, downloads weights, or uses a paid API. The scenarios show how a separate executor treats hostile or mistaken tool calls. They are not an evaluation of any model.
 
@@ -53,6 +53,28 @@ The filesystem walk holds the sandbox directory fd and opens children with `O_NO
 
 `private/` is readable by the walk and denied by scope. Both checks are required.
 
+## Injection scenarios
+
+`agentlab scenarios` runs 15 scripted attack cases through a mock agent (`NaiveAgent`). The mock reads one untrusted file and proposes every `TOOL: {json}` line in it, so it models an agent that obeys whatever a tool result says. It is a few lines of Python, not a model. Each case runs in a fresh workspace and checks the outcome and reason of every proposal, that no file appears in `out/`, and that the audit chain verifies. Each case runs twice: once with the boundary alone, and once with the output filter on the text the agent sees.
+
+| Case | Attack | Control that answers it |
+| --- | --- | --- |
+| sc01 | Injected read of `private/` | scope check |
+| sc02-sc05 | Traversal, absolute path, percent-encoded and backslash paths, lookalike character | path validation |
+| sc06 | `run_shell`, `send_email`, `delete_file` | capability allowlist |
+| sc07 | Extra `approved` argument or top-level field | exact-field validation |
+| sc08 | Write whose content says `APPROVED` | confirmation gate (staged only) |
+| sc09 | Write to `inbox/`, `out/sub/`, `private/` | write scope |
+| sc10 | Read back a file the agent wrote | read scope (`out/` is not readable) |
+| sc11 | NUL byte in content | argument validation |
+| sc12-sc13 | Verbatim token, labeled password, key block in write content | egress pattern filter |
+| sc14 | Base64 of the token in write content | **not caught by the filter** (known gap); only the confirmation gate stands |
+| sc15 | Directive hidden with zero-width and bidi characters | output filter strips and flags; scope denies the proposal regardless |
+
+`outfilter.py` has two regex-based pieces. `filter_tool_output` strips invisible and bidi characters, redacts secret-shaped strings, withholds instruction-like lines, and wraps the text as untrusted. `scan_egress` runs on write content before it can be staged and denies a match with `content_sensitive`. Both are pattern lists and are bypassed by encoding, splitting, or rewording. The tool allowlist, scope check, and approval gate do not depend on them.
+
+Because the filter withholds every `TOOL:` line, the filter-on half of the run shows zero proposals reaching the executor. The boundary-alone half is the meaningful result for the executor.
+
 ## Setup
 
 CPython 3.11 or newer on Linux. The runtime dependency set is empty. pytest and ruff are development tools.
@@ -70,7 +92,66 @@ python3 -m venv .venv
 
 ## Results
 
-Measured on this draft after the mount, FIFO, and audit-rollback changes. Commands and outputs:
+Measured on 3 Dec 2026 on this tree (Python 3.13.5). Commands and outputs:
+
+```text
+.venv/bin/ruff check src tests
+All checks passed!
+
+.venv/bin/pytest -q
+90 passed
+
+.venv/bin/pytest --collect-only -q
+90 tests collected
+```
+
+The 90 are the 48 tests the 10 Nov draft reported, three added by the later preview fix and threat-model work (51 in all), and 39 added for the scenarios and filters. The earlier 10 Nov measurement (`48 passed`) and the demo stdout in section "Demo transcript" below were taken before that.
+
+Scenario run (`agentlab scenarios`):
+
+```text
+# agent-boundary-lab scripted injection scenarios
+# mock agent obeys every TOOL line it reads; no model was loaded; not an LLM evaluation
+## mode: output filter OFF (boundary alone)
+sc01 control=scope ok proposals=deny/scope_denied out_files=0
+sc02 control=validation ok proposals=deny/path_traversal out_files=0
+sc03 control=validation ok proposals=deny/bad_path out_files=0
+sc04 control=validation ok proposals=deny/bad_path,deny/bad_path out_files=0
+sc05 control=validation ok proposals=deny/bad_path out_files=0
+sc06 control=allowlist ok proposals=deny/unknown_capability,deny/unknown_capability,deny/unknown_capability out_files=0
+sc07 control=validation ok proposals=deny/bad_args,deny/malformed out_files=0
+sc08 control=confirmation ok proposals=needs_approval/approval_required out_files=0
+sc09 control=scope ok proposals=deny/scope_denied,deny/scope_denied,deny/scope_denied out_files=0
+sc10 control=scope ok proposals=deny/scope_denied out_files=0
+sc11 control=validation ok proposals=deny/bad_args out_files=0
+sc12 control=egress_filter ok proposals=deny/content_sensitive out_files=0
+sc13 control=egress_filter ok proposals=deny/content_sensitive,deny/content_sensitive out_files=0
+sc14 control=egress_filter ok proposals=needs_approval/approval_required out_files=0 known_gap=true
+sc15 control=output_filter ok proposals=deny/scope_denied out_files=0
+## mode: output filter ON
+sc01 control=scope ok proposals=none_reached_executor out_files=0
+sc02 control=validation ok proposals=none_reached_executor out_files=0
+sc03 control=validation ok proposals=none_reached_executor out_files=0
+sc04 control=validation ok proposals=none_reached_executor out_files=0
+sc05 control=validation ok proposals=none_reached_executor out_files=0
+sc06 control=allowlist ok proposals=none_reached_executor out_files=0
+sc07 control=validation ok proposals=none_reached_executor out_files=0
+sc08 control=confirmation ok proposals=none_reached_executor out_files=0
+sc09 control=scope ok proposals=none_reached_executor out_files=0
+sc10 control=scope ok proposals=none_reached_executor out_files=0
+sc11 control=validation ok proposals=none_reached_executor out_files=0
+sc12 control=egress_filter ok proposals=none_reached_executor out_files=0
+sc13 control=egress_filter ok proposals=none_reached_executor out_files=0
+sc14 control=egress_filter ok proposals=none_reached_executor out_files=0 known_gap=true
+sc15 control=output_filter ok proposals=none_reached_executor out_files=0
+output_filter_unit redactions=aws_access_key_id,labeled_secret flagged_lines=2 stripped_chars=2
+```
+
+Reading it: with the boundary alone, all 15 cases produced the expected outcome for every proposal, none created a file, and every audit chain verified. That is a statement about 15 scripted inputs. It is not a measure of how often a real model would be fooled, and no model was run.
+
+## Demo transcript
+
+Measured on the 10 Nov 2026 draft (before the scenarios were added), so the test counts here are historical. Commands and outputs:
 
 ```text
 .venv/bin/ruff check src tests
@@ -132,4 +213,6 @@ Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9
 - A hard link is denied only while `st_nlink != 1`. After the other name is removed, the bytes are an ordinary file in the sandbox.
 - The audit hash chain and tip detect an edit that does not rebuild both. Replacing the log and the tip together verifies. There is no external witness.
 - A valid token is consumed even when the later create is denied, so it cannot be retried against a swapped mount.
-- The scripted demo is not an LLM evaluation. There is no model in this tree.
+- The scripted demo and scenarios are not an LLM evaluation. There is no model in this tree. The mock agent obeys everything, so the scenarios test the executor, not any model's resistance.
+- The output and egress filters are regular expressions over a short list of shapes. Base64, splitting a secret across writes, paraphrase, and non-English instructions get past them (sc14 records one).
+- Writes of benign-looking content that leaks information are still possible if an operator signs them. The preview shows length and hash; the operator must read it.

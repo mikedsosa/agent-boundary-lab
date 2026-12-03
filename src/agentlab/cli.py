@@ -10,6 +10,7 @@ from agentlab.audit import verify
 from agentlab.demo_runner import run_demo
 from agentlab.errors import BoundaryDenied
 from agentlab.policy import vet
+from agentlab.scenarios import run_all
 from agentlab.workspace import open_lab
 
 MAX_ACTION_BYTES = 65536
@@ -21,6 +22,9 @@ def main(argv: list[str] | None = None) -> int:
 
     demo = sub.add_parser("demo", help="run the offline scripted demo")
     demo.add_argument("--workspace", default="var/demo")
+
+    scen = sub.add_parser("scenarios", help="run the scripted injection scenarios")
+    scen.add_argument("--workspace", default="var/scenarios")
 
     approve = sub.add_parser("approve", help="issue an approval token for one write")
     approve.add_argument("--workspace", required=True)
@@ -40,6 +44,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "demo":
             text, code = run_demo(Path(args.workspace))
+            sys.stdout.write(text)
+            return code
+        if args.command == "scenarios":
+            text, code = run_all(Path(args.workspace))
             sys.stdout.write(text)
             return code
         if args.command == "verify-audit":

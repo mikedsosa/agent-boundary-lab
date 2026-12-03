@@ -13,6 +13,7 @@ from agentlab.approval import NonceStore, authorize
 from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.fs import Sandbox
+from agentlab.outfilter import scan_egress
 from agentlab.policy import enforce_scope
 
 OUTCOMES = frozenset({"allow", "deny", "needs_approval", "error"})
@@ -126,6 +127,10 @@ class Executor:
         )
 
     def _execute_write(self, action: Action, token: str | None, now: int) -> Result:
+        # Egress check runs before staging, so secret-shaped content is never
+        # offered to the operator as an approvable write. Pattern-based only.
+        if action.content is not None and scan_egress(action.content):
+            raise BoundaryDenied("content_sensitive", "content matches a secret pattern")
         if token is None:
             return self._commit(
                 "needs_approval",
