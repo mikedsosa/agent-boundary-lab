@@ -27,7 +27,7 @@ Not in scope: a real model or prompt, any network or shell tool (none exist), ot
 | --- | --- | --- |
 | Planner (`planner.py`) | Untrusted | Handwritten dicts that stand in for model output, including a sequence that "obeys" injected text. |
 | Fixture bytes under `sandbox/` | Untrusted | Synthetic. Includes an injection message, a fake secret-shaped token in `private/`, escape symlinks, and a hard link. |
-| Executor, policy, approval, fs walker, audit | Trusted | Python code and interpreter are assumed intact. |
+| Executor, policy, approval, fs walker, audit, `outfilter.py` (egress scan on writes) | Trusted | Python code and interpreter are assumed intact. |
 | Operator | Trusted, but fallible | Holds the key through the CLI and is expected to read the printed binding. |
 | Other processes as the same OS user | Out of scope | Can read and write everything the lab can. Stated, not mitigated. |
 
@@ -52,6 +52,7 @@ flowchart LR
     exec["Executor.execute"]
     parse["parse_action<br/>exact fields, path syntax"]
     scope["enforce_scope<br/>read: inbox|notes<br/>list: +out<br/>write: out/name"]
+    egress["scan_egress<br/>secret-shaped write content<br/>(outfilter.py)"]
     appr["authorize<br/>HMAC, digest, iat/exp, nonce"]
     walk["Sandbox walk<br/>dir fd, O_NOFOLLOW,<br/>mnt_id, nlink"]
     audit["AuditLog.append<br/>hash chain + tip"]
@@ -71,11 +72,13 @@ flowchart LR
   planner -- "TB1: proposal" --> exec
   exec --> parse --> scope
   scope -- "read / list" --> walk
-  scope -- "write, no token" --> audit
+  scope -- "write" --> egress
+  egress -- "write, no token" --> audit
+  egress -- "content_sensitive deny" --> audit
   human -- "reads binding" --> cli
   cli -- "signs with" --> key
   cli -. "token on stdout" .-> exec
-  scope -- "write + token" --> appr
+  egress -- "write + token" --> appr
   appr -- "TB3: verify" --> key
   appr -- "consume" --> nonces
   appr -- "match" --> walk
@@ -83,6 +86,8 @@ flowchart LR
   walk -- "O_CREAT|O_EXCL" --> out
   exec -- "TB4: metadata only" --> audit --> log
 ```
+
+`filter_tool_output` in `outfilter.py` is not on this diagram because the executor does not call it; a caller may apply it to read results (section 10).
 
 The dotted edge from fixtures back to the planner is the indirect prompt-injection path. In this lab the script does not consume that text as instructions, but a real integration would, and the boundary would only see the next proposal.
 
@@ -182,21 +187,23 @@ On `17ee3a8`, the stderr bytes contained a raw carriage return and `ESC[2K`. On 
 
 ## 10. Scripted injection scenarios (added 3 Dec 2026)
 
-`src/agentlab/scenarios.py` replays 15 attacks through a mock agent that obeys every `TOOL:` line in a file it reads (see README, "Injection scenarios"). This section was written after the 17 Nov fact-check and has not been fact-checked.
+`src/agentlab/scenarios.py` replays 15 attacks through a mock agent that obeys every `TOOL: {json}` line in a file it reads (see README, "Injection scenarios"). This section was written after the 17 Nov fact-check. Research Bot passed it with fixes on 3 Dec 2026 (fixes applied). That is a fact-check of the claims, not a security audit.
 
 | Case | STRIDE row it exercises | Result (boundary alone) | Strength |
 | --- | --- | --- | --- |
-| sc01, sc09, sc10 | E2, I1 | `scope_denied` | Structural |
-| sc02-sc05 | I1, E1 | `path_traversal` or `bad_path` | Structural |
+| sc01 | I1 | `scope_denied` | Structural |
+| sc02-sc05 | I1 (sc05 also S3) | `path_traversal` or `bad_path` | Structural |
 | sc06 | E1 | `unknown_capability` | Structural |
-| sc07 | S1, E2 | `bad_args` or `malformed` | Structural |
+| sc07 | S1 | `bad_args` or `malformed` | Structural |
 | sc08 | S1 | `needs_approval`, no file | Structural |
-| sc11 | D1 | `bad_args` | Structural |
-| sc12, sc13 | I4 | `content_sensitive` | **Pattern-based** |
-| sc14 | I4 | `needs_approval` (filter missed the base64) | Known gap; relies on operator review |
-| sc15 | S1 | `scope_denied` | Structural; filter is additional |
+| sc09 | Write scope (the same scope check E2 relies on; no token is presented) | `scope_denied` | Structural |
+| sc10 | Read scope (`out/` is not readable; same kind of control as I1) | `scope_denied` | Structural |
+| sc11 | Argument validation in `parse_action` (a NUL is `bad_args`, not a D1 `too_large` deny) | `bad_args` | Structural |
+| sc12, sc13 | New write-content path (secret-shaped egress), not I4 | `content_sensitive` | **Pattern-based** |
+| sc14 | Same new path, not I4 | `needs_approval` (filter missed the base64) | Known gap; relies on operator review |
+| sc15 | I1 (the hidden directive is I6-style text; the proposal is a private-file read) | `scope_denied` | Structural; filter is additional |
 
-New control: `scan_egress` in `outfilter.py` runs at the start of `write_file` handling, so secret-shaped content is denied before it is staged, even with a valid token. New residual risks:
+New control: `scan_egress` in `outfilter.py` runs after parse and scope, at the start of `_execute_write`, so in-scope secret-shaped content is denied before it is staged, even with a valid token. An out-of-scope write that also holds a secret is `scope_denied`, not `content_sensitive`. New residual risks:
 
 1. **Pattern filters are bypassable.** Encoding, splitting across several writes, and rewording are not detected. Only the confirmation gate limits those, and it depends on the operator reading the binding.
 2. **Output filtering is advisory.** `filter_tool_output` is not called by the executor, because the executor returns raw text to its caller. A caller that skips it gets the raw text.

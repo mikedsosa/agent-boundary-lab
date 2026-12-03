@@ -1,6 +1,6 @@
 # Agent Boundary Lab
 
-> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check and have not been fact-checked by anyone else. There has been no independent third-party security review. This is a local demonstration, not a production control. Released under the MIT License; see [LICENSE](LICENSE).
+> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check. Research Bot passed them with fixes on 3 Dec 2026 (fixes applied); that is a fact-check of the claims, not a security audit. There has been no independent third-party security review. This is a local demonstration, not a production control. Released under the MIT License; see [LICENSE](LICENSE).
 
 The planner in this lab is a handwritten script. It is not an LLM. Nothing here calls a model, downloads weights, or uses a paid API. The scenarios show how a separate executor treats hostile or mistaken tool calls. They are not an evaluation of any model.
 
@@ -19,7 +19,7 @@ Accessed 10 Nov 2026. The citations above are the 2025 edition. OWASP published 
 
 ## Threat model
 
-The trusted part is this process: `policy.py`, `approval.py`, `fs.py`, `executor.py`, and `audit.py`. The planner's dicts and the bytes under `sandbox/` are not trusted. The operator holds the approval key and is expected to read the binding before confirming.
+The trusted part is this process: `policy.py`, `approval.py`, `fs.py`, `executor.py`, `audit.py`, and the egress scan in `outfilter.py`. The planner's dicts and the bytes under `sandbox/` are not trusted. The operator holds the approval key and is expected to read the binding before confirming.
 
 In scope for the executor:
 
@@ -73,7 +73,7 @@ The filesystem walk holds the sandbox directory fd and opens children with `O_NO
 
 `outfilter.py` has two regex-based pieces. `filter_tool_output` strips invisible and bidi characters, redacts secret-shaped strings, withholds instruction-like lines, and wraps the text as untrusted. `scan_egress` runs on write content before it can be staged and denies a match with `content_sensitive`. Both are pattern lists and are bypassed by encoding, splitting, or rewording. The tool allowlist, scope check, and approval gate do not depend on them.
 
-Because the filter withholds every `TOOL:` line, the filter-on half of the run shows zero proposals reaching the executor. The boundary-alone half is the meaningful result for the executor.
+Because the filter withholds every `TOOL: {json}` line, the filter-on half of the run shows zero proposals reaching the executor. The boundary-alone half is the meaningful result for the executor.
 
 ## Setup
 
