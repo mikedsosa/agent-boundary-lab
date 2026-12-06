@@ -1,6 +1,6 @@
 # Agent Governance Floor (milestone 1 draft)
 
-> **Status: M1 draft, 6 Dec 2026. Not yet fact-checked by Research Bot. Not published.** This is a working draft of a minimum control set for teams that let an AI agent take actions. It is not a compliance standard, not an audit program, and not a claim that any organization or any version of this lab meets NIST or OWASP guidance. The mappings below are my reading of the cited texts. Where I could not verify something it is marked `TODO-verify`.
+> **Status: M1 draft, 6 Dec 2026. Private draft, not published.** Research Bot reviewed commit 80483c0 and returned a narrow FAIL; the required fixes are applied in this revision and the changed lines still need a recheck. This is my own governance framing of a minimum control set for teams that let an AI agent take actions. It is not a compliance standard, not an audit program, and not a claim that any organization or any version of this lab meets NIST or OWASP guidance. The mappings are my reading of the cited texts. Anything I could not verify is marked `TODO-verify`. A public release of this document, or of lab v1.0, needs Mike's own yes.
 
 ## For security leaders
 
@@ -8,18 +8,18 @@ The thesis of this floor: set a short, non-negotiable set of controls that are e
 
 If a check cannot be answered, the working rule of this draft is that the agent stays in draft-only mode: it may propose, but it does not act. That rule is a design choice for this artifact, not a requirement quoted from the sources below.
 
-Most of the controls sit in five families. Two controls, change control (AGF-11) and adversarial testing (AGF-13), stay in this draft but do not sit cleanly in any family; they are listed after the families rather than forced into one.
+The controls are grouped into five families. A short cross-cutting section after them, "Keeping the floor true", holds change control (AGF-11) and adversarial testing (AGF-13), which keep the other controls working over time.
 
 | Family | Controls | Lab-tested | Checklist only |
 | --- | --- | --- | --- |
-| 1. Least privilege on tools and data | AGF-02, AGF-03, AGF-04 | AGF-02 (Demonstrated), AGF-03 (Partial), AGF-04 (Demonstrated) | none |
+| 1. Least privilege on tools and data | AGF-02, AGF-03, AGF-04 | AGF-02 (Demonstrated), AGF-04 (Demonstrated) | AGF-03 (Not yet) |
 | 2. Human approval for high-impact actions | AGF-05, AGF-10 | AGF-05 (Demonstrated) | AGF-10 (Not yet) |
 | 3. Untrusted content is data, not instructions | AGF-06, AGF-07 | AGF-06 (Partial), AGF-07 (Partial) | none |
 | 4. Log what it read and what it did | AGF-08, AGF-14 | AGF-08 (Partial), AGF-14 (Partial) | none |
 | 5. A named human owner | AGF-01, AGF-09, AGF-12 | none | AGF-01, AGF-09, AGF-12 (all Not yet) |
-| Not assigned to a family | AGF-11, AGF-13 | AGF-13 (Partial) | AGF-11 (Not yet) |
+| Keeping the floor true (cross-cutting) | AGF-11, AGF-13 | AGF-13 (Partial) | AGF-11 (Not yet) |
 
-Lab tally today: 3 Demonstrated, 6 Partial, 5 Not yet. The 3 Demonstrated and 6 Partial are Lab-tested (a test or scenario exercises at least part of the control). The 5 Not yet are Checklist only. "Demonstrated" means the lab shows the control working against scripted inputs. It does not mean the control is production grade; the lab's own README says it is a local demonstration, there is no model in it, and there has been no independent security review.
+"Lab-tested" means a test or scenario in this repository exercises at least part of the control. "Checklist only" means none does. "Demonstrated" means the lab shows the control working against scripted inputs; "Partial" and "Not yet" say how much of the requirement is covered. None of this means a control is production grade. The lab's own README says it is a local demonstration, there is no model in it, and there has been no independent security review.
 
 The rest of this document is for practitioners: the requirement, evidence, mappings and lab citations for each control.
 
@@ -36,38 +36,55 @@ Each control has:
 - **Requirement**: one line.
 - **Why it matters**: the failure it prevents.
 - **Minimum evidence**: what an auditor could reasonably ask to see.
-- **Mappings**: OWASP Top 10 for LLM Applications 2026 (LLM IDs), NIST AI RMF 1.0 (AI 100-1) subcategories, and NIST AI 600-1 (Generative AI Profile) risk categories or suggested-action IDs where they apply. These mappings are unchanged from the first M1 draft. Say "related to" when using them; this document does not claim that any control satisfies or is compliant with those sources.
+- **Mappings**: OWASP Top 10 for LLM Applications 2026 (published August 2026) entries, OWASP Top 10 for Agentic Applications 2026 items, NIST AI RMF 1.0 subcategories, and NIST AI 600-1 risk categories or suggested-action IDs where they apply. Say "related to" when using them; this document does not claim that any control satisfies or is compliant with those sources.
 - **Lab today**: two labels. `Lab-tested` or `Checklist only` says whether a test or scenario in this repo exercises at least part of the control (and cites it). `Demonstrated`, `Partial` or `Not yet` says how much of the requirement that coverage reaches. This column drives milestone 2.
 
-### Mapping method and its limits
+## Mappings: my reading, not an official crosswalk
 
-- OWASP mitigation numbers (for example "LLM03 #7") are the numbered items in the "Prevention and Mitigation Strategies" section of the 2026 markdown source for that entry, as fetched on 6 Dec 2026. LLM02's items are numbered 1 to 19 across its three tiers. LLM04 and LLM10 items are numbered lists.
-- NIST AI RMF subcategory IDs and wording were checked against the AI 100-1 PDF (S6), Tables 1 to 4. **The IDs and text are verified. Which subcategory fits which control is my judgment**, because the AI RMF is an outcome framework and has no subcategory for things like "authorization outside the model". Where the fit is loose I say so. The OWASP project's own appendix (S2) maps OWASP risks to RMF categories (for example LLM03 to MANAGE 4, LLM06 to MANAGE 1); I cite it where it agrees.
-- NIST AI 600-1 risk names ("Information Security", "Human-AI Configuration", and so on) and action IDs (for example MG-2.4-004) were checked against the AI 600-1 PDF (S7). I only cite action IDs whose text I read. Everything else is cited at the level of the risk category.
-- I did not map to the OWASP Top 10 for Agentic Applications (ASI) IDs. The LLM03 page names ASI02, ASI03 and ASI08 as places Excessive Agency shows up, but I did not fetch the ASI document.
+These mappings are my own reading of the OWASP and NIST texts. OWASP and NIST have not reviewed or endorsed them, and "related to" does not mean "satisfies".
+
+### Method and limits
+
+- LLM IDs in this document are OWASP Top 10 for LLM Applications 2026 IDs (published August 2026); for example, Excessive Agency is LLM03:2026. OWASP mitigation numbers (for example "LLM03 #7") are the numbered items in the "Prevention and Mitigation Strategies" section of the 2026 markdown source for that entry, as fetched on 6 Dec 2026. LLM02's items are numbered 1 to 19 across its three tiers. LLM04 and LLM10 items are numbered lists.
+- ASI numbers (for example "ASI10 #4") are the numbered items in the "Prevention and Mitigation Guidelines" section of the OWASP Top 10 for Agentic Applications 2026 markdown files (S8). Some ASI texts cite LLM IDs in 2025 numbering; none of those are copied here.
+- The summary and family tables show NIST AI RMF at the function level (Govern, Map, Measure, Manage), derived from the verified subcategories cited in each control's detail. The per-control sections give the subcategory IDs.
+- NIST AI RMF subcategory IDs and wording were checked against the NIST AI 100-1 PDF (Artificial Intelligence Risk Management Framework, AI RMF 1.0, January 2023; S6), Tables 1 to 4. **The IDs and text are verified. Which subcategory fits which control is my judgment**, because the AI RMF is an outcome framework and has no subcategory for things like "authorization outside the model". Where the fit is loose I say so. Quotes from NIST normalize dashes to hyphens. The OWASP project's own appendix (S2) maps OWASP risks to RMF categories (for example LLM03 to MANAGE 4, LLM06 to MANAGE 1); I cite it where it agrees.
+- NIST AI 600-1 (Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile, July 2024; S7) risk names ("Information Security", "Human-AI Configuration", and so on) and action IDs (for example MG-2.4-004) were checked against the PDF. I only cite action IDs whose text I read. Where I cite a risk category with an action, it is that action's own tag.
+- NIST's AI RMF page says "The AI RMF 1.0 is being revised as part of the White House AI Action Plan" (S9, read 6 Dec 2026). I found no revised text linked there, so these mappings are to AI RMF 1.0.
+
+### Family-level mappings
+
+| Family | OWASP LLM 2026 | OWASP Agentic 2026 | NIST AI RMF 1.0 function |
+| --- | --- | --- | --- |
+| 1. Least privilege on tools and data | LLM03:2026 Excessive Agency (primary); also LLM01, LLM02, LLM08, LLM10 | ASI02 Tool Misuse and Exploitation; ASI03 Identity and Privilege Abuse | Govern, Map, Measure |
+| 2. Human approval for high-impact actions | LLM03 Excessive Agency; LLM01 Prompt Injection (mitigation 7); LLM06 Unbounded Consumption (AGF-10) | ASI02 Tool Misuse and Exploitation; ASI03 Identity and Privilege Abuse; ASI08 Cascading Failures; ASI09 Human-Agent Trust Exploitation | Govern, Map, Manage |
+| 3. Untrusted content is data, not instructions | LLM01 Prompt Injection (primary); also LLM10, LLM06, LLM02 | ASI01 Agent Goal Hijack | Map, Measure |
+| 4. Log what it read and what it did | LLM03 Excessive Agency (mitigation 8, "Monitor tool use"); also LLM10, LLM02, LLM01, LLM08 | ASI01 Agent Goal Hijack; ASI06 Memory & Context Poisoning; ASI09 Human-Agent Trust Exploitation (immutable logs); ASI10 Rogue Agents | Govern, Measure, Manage |
+| 5. A named human owner | none direct for AGF-01; LLM03 and LLM06 (circuit breakers) for AGF-09; LLM02 (item 19) for AGF-12 | ASI10 Rogue Agents (Containment and Response, kill switch); ASI04 Agentic Supply Chain Vulnerabilities (supply chain kill switch) | Govern, Manage |
+| Keeping the floor true (AGF-11, AGF-13) | LLM04 Supply Chain; LLM01; LLM03; LLM02 | ASI04 Agentic Supply Chain Vulnerabilities; ASI01 Agent Goal Hijack | Govern, Map, Measure, Manage |
 
 ## Summary table
 
-| Family | ID | Control | OWASP LLM 2026 | NIST AI RMF 1.0 | Lab-tested or checklist | Coverage |
+| Section | ID | Control | OWASP LLM 2026 | NIST AI RMF 1.0 function | Lab-tested or checklist | Coverage |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1. Least privilege on tools and data | AGF-02 | Scoped tool inventory (minimum tools, strict schemas) | LLM03 | MAP 3.3, MAP 4.2 | Lab-tested | Demonstrated |
-| 1 | AGF-03 | Least-privilege credentials, held outside the model | LLM03, LLM01, LLM08, LLM02 | MAP 4.2, MANAGE 1.3 | Lab-tested | Partial |
-| 1 | AGF-04 | Authorization enforced outside the model | LLM03, LLM01, LLM08, LLM10 | GOVERN 1.4, MEASURE 2.7 | Lab-tested | Demonstrated |
-| 2. Human approval for high-impact actions | AGF-05 | Human approval bound to the exact action | LLM03, LLM01 | MAP 3.5, GOVERN 3.2 | Lab-tested | Demonstrated |
-| 2 | AGF-10 | Rate, step and spend limits | LLM06, LLM03 | MANAGE 1.3 | Checklist only | Not yet |
-| 3. Untrusted content is data, not instructions | AGF-06 | Untrusted content handling and input provenance | LLM01 | MAP 4.2, MEASURE 2.7 | Lab-tested | Partial |
-| 3 | AGF-07 | Output and egress limits | LLM10, LLM01, LLM06, LLM02 | MEASURE 2.10, MEASURE 2.7 | Lab-tested | Partial |
-| 4. Log what it read and what it did | AGF-08 | Tamper-evident audit log | LLM03, LLM10, LLM02 | MEASURE 2.4, MEASURE 2.8, MANAGE 4.1 | Lab-tested | Partial |
-| 4 | AGF-14 | Data minimization and retention | LLM02, LLM08 | MEASURE 2.10, GOVERN 1.1 | Lab-tested | Partial |
-| 5. A named human owner | AGF-01 | Agent inventory and named owner | none direct | GOVERN 1.6, 2.1, 2.3 | Checklist only | Not yet |
-| 5 | AGF-09 | Kill switch and revocation | LLM03, LLM06 | MANAGE 2.4, GOVERN 1.7 | Checklist only | Not yet |
-| 5 | AGF-12 | Incident response for agent misuse | LLM02 | MANAGE 2.3, MANAGE 4.3, GOVERN 4.3 | Checklist only | Not yet |
-| Not assigned | AGF-11 | Change control for prompts, tools and policies | LLM04, LLM01, LLM03 | MANAGE 4.1, GOVERN 6.1, MAP 4.2 | Checklist only | Not yet |
-| Not assigned | AGF-13 | Adversarial testing before and after deployment | LLM01, LLM04, LLM02 | MEASURE 2.7, MEASURE 1.3, GOVERN 4.3 | Lab-tested | Partial |
+| 1. Least privilege on tools and data | AGF-02 | Scoped tool inventory (minimum tools, strict schemas) | LLM03 | Map | Lab-tested | Demonstrated |
+| 1 | AGF-03 | Least-privilege credentials, held outside the model | LLM03, LLM01, LLM08, LLM02 | Govern, Map | Checklist only | Not yet |
+| 1 | AGF-04 | Authorization enforced outside the model | LLM03, LLM01, LLM08, LLM10 | Govern, Measure | Lab-tested | Demonstrated |
+| 2. Human approval for high-impact actions | AGF-05 | Human approval bound to the exact action | LLM03, LLM01 | Govern, Map | Lab-tested | Demonstrated |
+| 2 | AGF-10 | Rate, step and spend limits | LLM06, LLM03 | Manage | Checklist only | Not yet |
+| 3. Untrusted content is data, not instructions | AGF-06 | Untrusted content handling and input provenance | LLM01 | Map, Measure | Lab-tested | Partial |
+| 3 | AGF-07 | Output and egress limits | LLM10, LLM01, LLM06, LLM02 | Measure | Lab-tested | Partial |
+| 4. Log what it read and what it did | AGF-08 | Tamper-evident audit log | LLM03, LLM10, LLM02, LLM01 | Measure, Manage | Lab-tested | Partial |
+| 4 | AGF-14 | Data minimization and retention | LLM02, LLM08, LLM01 | Govern, Measure | Lab-tested | Partial |
+| 5. A named human owner | AGF-01 | Agent inventory and named owner | none direct | Govern | Checklist only | Not yet |
+| 5 | AGF-09 | Kill switch and revocation | LLM03, LLM06 | Govern, Manage | Checklist only | Not yet |
+| 5 | AGF-12 | Incident response for agent misuse | LLM02 | Govern, Manage | Checklist only | Not yet |
+| Keeping the floor true | AGF-11 | Change control for prompts, tools and policies | LLM04, LLM01, LLM03 | Govern, Map, Manage | Checklist only | Not yet |
+| Keeping the floor true | AGF-13 | Adversarial testing before and after deployment | LLM01, LLM04, LLM02 | Govern, Measure | Lab-tested | Partial |
 
 ## Controls
 
-The family names below are the names from the framing input. They have not been changed.
+There are exactly five families. Their names are fixed unless Mike changes them.
 
 ### Family 1. Least privilege on tools and data
 
@@ -79,6 +96,7 @@ Nothing standing. Scope is enforced by code, not by the prompt.
 - **Why it matters:** Excessive functionality is one of three root causes OWASP gives for Excessive Agency. A tool that can also delete or send gives a hijacked agent more to abuse.
 - **Minimum evidence:** The current tool list with a business reason per tool. The schema per tool. A test or log showing an unlisted tool call is denied. Evidence that retired or trial tools were removed.
 - **OWASP LLM 2026:** LLM03 mitigations 1 (Minimize tools), 2 (Minimize tool functionality), 3 (Avoid open-ended tools; "Tools should define a strict schema for any input parameters, and validate contents prior to use"). LLM03 Common Example 2 covers a dropped trial tool that stays available.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI02 #1 (Least Agency and Least Privilege for Tools: per-tool least-privilege profiles that restrict each tool's functionality, permissions and data scope).
 - **NIST AI RMF 1.0:** MAP 3.3 (targeted application scope is specified and documented); MAP 4.2 (internal risk controls for components of the AI system are identified and documented). Fit is moderate.
 - **NIST AI 600-1:** Risk category Information Security. Suggested action MS-2.7-001 names "autonomous agents" among the security concerns to assess.
 - **Lab today: Lab-tested. Coverage: Demonstrated.** `src/agentlab/actions.py` (`CAPABILITIES`: three tools, exact field sets, `parse_action` rejects extra fields and unknown tools), `src/agentlab/policy.py` (`enforce_scope`), `src/agentlab/paths.py` (roots and size limits). Tests: `tests/test_policy.py`, `tests/test_demo.py::test_library_has_no_shell_network_or_model_client`. Scenarios sc06 and sc07 in `src/agentlab/scenarios.py`.
@@ -88,21 +106,22 @@ Nothing standing. Scope is enforced by code, not by the prompt.
 - **Requirement:** Each agent, and each tool it uses, gets its own credential with only the permissions that operation needs, preferably in the context of the end user; credentials never sit in the model's prompt or context.
 - **Why it matters:** A tool that connects with a broad identity turns every manipulated call into a broad action. Anything in the model's context should be assumed visible to users.
 - **Minimum evidence:** The credential or role per agent and per tool, with the permission list. Proof the permissions are the minimum (access review). A check that no secrets appear in system prompts or tool schemas. Rotation and revocation records.
-- **OWASP LLM 2026:** LLM03 mitigations 4 (Minimize tool permissions) and 5 (Execute tools in user's context); LLM01 mitigation 4 ("Hold credentials and state-change capability in application code, not the model, and grant least privilege per operation"); LLM08 mitigation 1 (do not put sensitive data in hidden context); LLM02 Tier 1 item 4 (never store secrets or regulated data in system prompts).
-- **NIST AI RMF 1.0:** MAP 4.2 (internal risk controls for components identified and documented); MANAGE 1.3 (responses to high-priority risks developed, planned and documented). Loose fit; the AI RMF has no access-control subcategory.
+- **OWASP LLM 2026:** LLM03 mitigations 4 (Minimize tool permissions) and 5 (Execute tools in user's context); LLM01 mitigation 4 ("Hold credentials and state-change capability in application code, not the model, and grant least privilege per operation"); LLM08 mitigation 1 (do not put sensitive data in hidden context); LLM02 Tier 1 item 4 (never store secrets or regulated data in system prompts). LLM03 Common Examples 4 (excessive permissions: a read tool connecting with an identity that can also write) and 5 (a generic high-privileged identity used for per-user operations) describe the failure this control prevents.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI03 #1 (Enforce Task-Scoped, Time-Bound Permissions: short-lived, narrowly scoped tokens per task, using per-agent identities).
+- **NIST AI RMF 1.0:** GOVERN 1.4 (the risk management process and its outcomes are established through transparent policies, procedures, and other controls); MAP 4.2 (internal risk controls for components of the AI system are identified and documented), loose fit. The AI RMF has no access-control subcategory, so both fits are loose.
 - **NIST AI 600-1:** Risk category Information Security. MS-2.7-001 (assess likelihood and magnitude of security threats including autonomous agents).
-- **Lab today: Lab-tested. Coverage: Partial.** The approval key lives in `operator/`, outside the tool roots, and must be mode 0600 (`src/agentlab/approval.py` `load_key`; `tests/test_boundary.py::test_loose_or_symlinked_key_is_refused`, `::test_control_paths_are_not_tool_targets`). Tools get separate read and write roots (`paths.py`). The lab has no downstream credentials, no per-agent or per-user identity, and no secret rotation. The same OS user can read the key (README, Limitations).
+- **Lab today: Checklist only. Coverage: Not yet.** The tests that touch credentials cover where the approval key lives and its file mode (`src/agentlab/approval.py` `load_key`; `tests/test_boundary.py::test_loose_or_symlinked_key_is_refused`, `::test_control_paths_are_not_tool_targets`). They do not test a tool credential. The lab has no downstream credentials, no per-agent or per-user identity and no secret rotation, and the same OS user can read the key (README, Limitations). Tools do get separate read and write roots (`paths.py`).
 
 ### AGF-04 Authorization enforced outside the model
 
 - **Requirement:** Every action the agent proposes is checked by deterministic code that the model cannot influence, deny by default, against a policy, before it has any effect.
 - **Why it matters:** A model cannot reliably decide whether its own action is allowed. OWASP LLM03 states the principle directly: "Implement authorization in logic rather than relying on an LLM to decide if an action is allowed or not."
 - **Minimum evidence:** The policy and where it is enforced (architecture diagram). A test suite of denied and allowed proposals. A log sample showing denials with reasons. Evidence that no code path reaches a downstream system without passing the check.
-- **OWASP LLM 2026:** LLM03 mitigation 7 (Complete mediation); LLM01 mitigation 4 (deterministic policy engine that re-validates intent and arguments at execution time); LLM08 mitigations 2 and 3 ("Enforce Authorization and Access Control Independently from the LLM"); LLM10 mitigation 1 (treat the model as any other user and validate its responses before backend functions).
+- **OWASP LLM 2026:** LLM03 mitigation 7 (Complete mediation); LLM01 mitigation 4 (deterministic policy engine that re-validates intent and arguments at execution time); LLM08 mitigations 2 and 3 (#3 is titled "Enforce Authorization and Access Control Independently from the LLM"); LLM10 mitigation 1 (treat the model as any other user and validate its responses before backend functions).
+- **OWASP Top 10 for Agentic Applications 2026:** ASI03 #3 (Mandate Per-Action Authorization: re-verify each privileged step with a centralized policy engine).
 - **NIST AI RMF 1.0:** GOVERN 1.4 (risk management outcomes established through transparent policies, procedures and other controls); MEASURE 2.7 (AI system security and resilience evaluated and documented). Moderate fit.
 - **NIST AI 600-1:** Risk category Information Security. MS-2.7-009 (regularly assess and verify that security measures remain effective and have not been compromised).
 - **Lab today: Lab-tested. Coverage: Demonstrated.** `src/agentlab/policy.py`, `src/agentlab/executor.py` (`execute` runs parse, scope, then approval, then confinement, then audit; the planner is not imported), `src/agentlab/fs.py` (confinement: `O_NOFOLLOW`, device and mount-id checks). Tests: `tests/test_boundary.py`, `tests/test_policy.py`, `tests/test_mounts.py`. Scenarios sc01 to sc11. The README states what is out of scope: another process as the same OS user, a holder of the approval key, and any model.
-
 
 ### Family 2. Human approval for high-impact actions
 
@@ -114,9 +133,10 @@ High-impact actions include money, access changes and external messages. Approva
 - **Why it matters:** A generic "approved" flag, or approval of a summary, can be replayed or can differ from what runs. OWASP LLM01 calls for "surfacing the exact rendered action rather than a summary to the reviewer" and warns that approval fatigue degrades judgment at volume.
 - **Minimum evidence:** The list of actions that require approval and the criteria. A sample approval record showing what the reviewer saw, who approved, and when. A test showing a changed action, a replayed approval and an expired approval are all refused. Approval volume and decline rate, to show reviewers are not rubber-stamping.
 - **OWASP LLM 2026:** LLM03 mitigation 6 (Require user approval) and the graduated policy in mitigation 7; LLM01 mitigation 7 (explicit human confirmation before any privileged, irreversible, or externally visible action).
+- **OWASP Top 10 for Agentic Applications 2026:** ASI03 #4 (human-in-the-loop for high-privilege or irreversible actions); ASI09 #1 (explicit confirmations before risky actions).
 - **NIST AI RMF 1.0:** MAP 3.5 ("Processes for human oversight are defined, assessed, and documented in accordance with organizational policies from the GOVERN function"); GOVERN 3.2 (policies define roles and responsibilities for human-AI configurations and oversight). Close fit.
 - **NIST AI 600-1:** Risk category Human-AI Configuration (the profile discusses automation bias and over-reliance, section 2.7). The OWASP appendix (S2) also lists Human-AI Configuration for LLM01 and LLM03 and notes confirmation degrades under approval fatigue.
-- **Lab today: Lab-tested. Coverage: Demonstrated.** `src/agentlab/approval.py` (HMAC-SHA256 token over the action digest, nonce, issue and expiry times; maximum lifetime 3600 seconds; nonce consumed before the write), `src/agentlab/cli.py` (`approve` prints the binding and preview and signs only with `--confirm`). Tests: `tests/test_boundary.py` (exact approval writes once, replay denied, changed bytes or path denied, expired token denied, approval text is not an approval, parallel use of one token allows one write). Scenario sc08. Limits: no risk tiering (every write needs approval, no graduated policy), the human must read the preview, and approval fatigue is not measured.
+- **Lab today: Lab-tested. Coverage: Demonstrated.** `src/agentlab/approval.py` (HMAC-SHA256 token over the action digest, nonce, issue and expiry times; maximum lifetime 3600 seconds; nonce consumed before the write), `src/agentlab/cli.py` (`approve` prints the binding and preview and signs only with `--confirm`). Tests: `tests/test_boundary.py` (exact approval writes once, replay denied, changed bytes or path denied, expired token denied, approval text is not an approval, parallel use of one token allows one write). Scenario sc08. Limits: no risk tiering (every write needs approval, no graduated policy), the human must read the preview, and approval fatigue is not measured. The approve preview escapes control characters but not zero-width or bidi characters, so invisible-character smuggling (LLM01 #7) is not covered; the sha256 and length lines are the backstop.
 
 ### AGF-10 Rate, step and spend limits
 
@@ -124,24 +144,25 @@ High-impact actions include money, access changes and external messages. Approva
 - **Why it matters:** Loops, fan-out and runaway tool calls cause outages and surprise bills, and a hijacked agent can use volume to cause damage or to extract data.
 - **Minimum evidence:** The configured limits per agent and where they are enforced. A test or log showing a limit was hit and the run halted. Spend caps that halt rather than only notify.
 - **OWASP LLM 2026:** LLM06 mitigations 1 (Rate Limiting and Input Size Validation), 2 (Hard Spending Caps: "Set non-overridable budget ceilings per API key, user, team, and cloud account"), 9 (Agentic Circuit Breakers: step, recursion, time and per-run cost ceilings); LLM03 mitigation 9 (Rate limiting).
-- **NIST AI RMF 1.0:** MANAGE 1.3 (responses to high-priority risks developed, planned and documented). Loose fit. The OWASP appendix (S2) maps LLM06 to the MANAGE 1 category.
-- **NIST AI 600-1:** `TODO-verify`: no suggested action on resource limits was identified in the sections I read.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI02 #5 (Adaptive Tool Budgeting: usage ceilings with automatic revocation or throttling when exceeded); ASI08 #7 (blast-radius guardrails such as quotas, progress caps and circuit breakers between planner and executor).
+- **NIST AI RMF 1.0:** MANAGE 1.3 (responses to high-priority risks developed, planned and documented), loose fit; MANAGE 2.4 (mechanisms to supersede, disengage, or deactivate AI systems), which fits the halting part better. The OWASP appendix (S2) maps LLM06 to the MANAGE 1 category.
+- **NIST AI 600-1:** No suggested action addresses rate, step or spend limits (searched the extracted text for rate limit, throttle, quota, budget, spend, resource limit and circuit on 6 Dec 2026).
 - **Lab today: Checklist only. Coverage: Not yet.** The lab has per-call size caps only (4096 bytes, path depth 8; `paths.py`) and a cap on stored nonces. The README states it does not rate-limit.
-
 
 ### Family 3. Untrusted content is data, not instructions
 
-Privileges drop when the agent reads what an outsider wrote. Residual risk is assumed. AGF-07 sits here because output and egress limits are what stop untrusted or sensitive content from leaving as an action; family 1 already holds three controls.
+Privileges drop when the agent reads what an outsider wrote. Residual risk is assumed. OWASP LLM01:2026 mitigation 8 offers the Rule of Two (attributed there to Meta AI, 2025) as a floor for budgeting capabilities: an agent that has untrusted input, sensitive data, and the ability to change state or communicate externally at once is high risk and needs per-action human approval. AGF-07 sits here because output and egress limits are what stop untrusted or sensitive content from leaving as an action; family 1 already holds three controls.
 
 ### AGF-06 Untrusted content handling and input provenance
 
 - **Requirement:** Content from outside the trust boundary (files, web pages, tool output, memory) is handled as data: labeled by source, stripped of hidden characters, kept apart from instructions where possible, and never able to authorize an action by itself.
 - **Why it matters:** The model sees instructions and data as one token stream. Most severe prompt-injection incidents became severe because of what the agent's tools could reach, so provenance and labeling reduce, but do not remove, the chance an injected line is followed.
 - **Minimum evidence:** A diagram of every untrusted input channel into the agent. The ingest pipeline (stripping, labeling). Test cases with hidden-character and instruction-like input. A policy on whether agent memory writes are privileged operations.
-- **OWASP LLM 2026:** LLM01 mitigations 5 (strip invisible characters at ingest and render boundaries), 6 (structurally separate, provenance-labeled channel), 8 (Rule of Two as a floor), 9 (treat agent memory writes as privileged). OWASP itself notes these reduce attack success in non-adaptive tests only and that stripping does not stop visible-text payloads.
-- **NIST AI RMF 1.0:** MAP 4.2 (internal risk controls for components identified and documented); MEASURE 2.7 (security and resilience evaluated). Loose fit.
+- **OWASP LLM 2026:** LLM01 mitigations 5 (strip invisible characters at ingest and render boundaries), 6 (structurally separate, provenance-labeled channel), 8 (Budget agent capabilities with the Rule of Two as a floor; the entry attributes the Rule of Two to Meta AI, 2025), 9 (treat agent memory writes as privileged). OWASP notes that #6 reduces attack success in non-adaptive tests only, and that #5 does not stop visible-text payloads. LLM10 mitigation 8 (sanitize control characters from model output before terminals, logs and other interpreting sinks) is the output-side counterpart.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI01 #1 (treat natural-language inputs as untrusted); ASI01 #6 (sanitize and validate connected data sources).
+- **NIST AI RMF 1.0:** MAP 4.2 (internal risk controls for components identified and documented) and MAP 4.1 (approaches for mapping AI technology and legal risks of its components, including third-party data or software), both loose fits; MEASURE 2.7 (security and resilience evaluated and documented) covers only the testing of this control, not input handling. The AI RMF has no subcategory for input handling.
 - **NIST AI 600-1:** Risk category Information Security (section 2.9 describes direct and indirect prompt injection).
-- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/outfilter.py` `filter_tool_output` strips zero-width and bidi characters, redacts secret-shaped strings, withholds instruction-like lines and wraps text in an "UNTRUSTED TOOL OUTPUT" envelope. Scenario sc15. It is regex based and bypassable. There is no model, so the lab cannot show whether labeling changes model behavior, and it has no agent memory or Rule of Two budgeting.
+- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/outfilter.py` `filter_tool_output` strips zero-width, bidi, BOM and control characters, redacts secret-shaped strings, withholds instruction-like lines and wraps text in an "UNTRUSTED TOOL OUTPUT" envelope. The evidence for stripping is `tests/test_scenarios.py::test_filter_redacts_flags_and_strips`. The filter is exercised by the scenarios (`NaiveAgent` in `src/agentlab/scenarios.py`) and by tests; it is not wired into the executor's read path, which returns raw text. It does not strip the tag block (U+E0000 to U+E007F) or the variation selectors (U+FE00 to U+FE0F) that LLM01 mitigation 5 names. Scenario sc15 passes with the filter on or off, because the denial comes from the scope check; it shows the executor does not depend on the filter, not that the filter works. The filter is regex based and bypassable. There is no model, so the lab cannot show whether labeling changes model behavior, and it has no agent memory or Rule of Two budgeting.
 
 ### AGF-07 Output and egress limits
 
@@ -151,19 +172,19 @@ Privileges drop when the agent reads what an outsider wrote. Residual risk is as
 - **OWASP LLM 2026:** LLM10 mitigations 1 (zero-trust validation of model output) and 9 (prevent model output from triggering automatic outbound requests; allowlist origins), LLM10 item 7 (monitor output patterns); LLM01 mitigation 2 (strict output schema validated in trusted code); LLM06 mitigation 4 (restrict the LLM's network access to limit exfiltration); LLM02 Tier 1 item 5 (sanitize with classifiers, "not regex alone").
 - **NIST AI RMF 1.0:** MEASURE 2.10 (privacy risk examined and documented); MEASURE 2.7 (security and resilience evaluated). Moderate fit.
 - **NIST AI 600-1:** Risk categories Data Privacy and Information Security.
-- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/outfilter.py` `scan_egress` denies secret-shaped write content before it can be staged (`executor.py` `_execute_write`). Writes are limited to `out/<name>` and 4096 bytes (`paths.py`). There is no network tool at all (`tests/test_demo.py::test_library_has_no_shell_network_or_model_client`). Scenarios sc12 to sc14. Known gap, recorded on purpose: base64 of a token passes the filter (sc14), and only the approval gate stands. There is no destination allowlist because there is no destination.
-
+- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/outfilter.py` `scan_egress` denies secret-shaped write content before it can be staged (`executor.py` `_execute_write`). Writes are limited to `out/<name>` and 4096 bytes (`paths.py`). None of the three tools is a network tool, and `tests/test_demo.py::test_library_has_no_shell_network_or_model_client` scans the library source for names such as `subprocess`, `socket` and `openai`. Scenarios sc12 to sc14. Known gap, recorded on purpose: base64 of a token passes the filter (sc14), and only the approval gate stands. There is no destination allowlist because there is no destination.
 
 ### Family 4. Log what it read and what it did
 
-The record should be reconstructable, tamper-evident and reviewed. AGF-14 sits here as the retention and minimization half of that record: keep enough to reconstruct, and no more.
+The record should be reconstructable, tamper-evident and reviewed. The logs themselves also need protecting: logs and traces can leak sensitive data, so they should be restricted and scrubbed (LLM02:2026 Tier 1 item 7, Tier 2 item 11). AGF-14 sits here as the retention and minimization half of that record: keep enough to reconstruct, and no more.
 
 ### AGF-08 Tamper-evident audit log
 
 - **Requirement:** Every proposed action and its decision (allow, deny, needs approval) is logged with who, what, when and why, in a form that shows later edits or deletions, with the log kept out of the agent's reach.
 - **Why it matters:** Logging does not prevent an action, but without it you cannot detect misuse, investigate it or show an auditor what happened. OWASP LLM03 puts monitoring in the "limit the level of damage" group.
-- **Minimum evidence:** A sample log covering allowed and denied actions, with actor identity and policy version. A verification run showing tamper detection. Where the log is stored and who can write to it. Retention period. Alerting rules, if any.
-- **OWASP LLM 2026:** LLM03 mitigation 8 (Monitor tool use); LLM10 item 7 (logging and monitoring for unusual output patterns); LLM02 Tier 2 item 14 (AI-aware audit logging into SIEM); LLM01 mitigation 9 (log the causing prompt for memory writes).
+- **Minimum evidence:** A sample log covering allowed and denied actions, with actor identity and policy version. A verification run showing tamper detection. Where the log is stored and who can write to it. Retention period. Alerting rules, if any. Evidence that the log and any traces are access-controlled and scrubbed of sensitive data, because the logs themselves need protecting.
+- **OWASP LLM 2026:** LLM03 mitigation 8 (Monitor tool use); LLM10 item 7 (logging and monitoring for unusual output patterns); LLM02 Tier 2 item 14 (AI-aware audit logging into SIEM); LLM01 mitigation 9 (log the causing prompt for memory writes). LLM02 Tier 1 item 7 (restrict and scrub logs and traces before APM ingestion) and Tier 2 item 11 (never log raw reasoning traces to unrestricted observability) cover protecting the logs themselves.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI10 #1 (immutable and signed audit logs of agent actions, tool calls and inter-agent communication); ASI09 #2 (immutable logs: tamper-proof records of user queries and agent actions); ASI01 #4 (record goal deviations for audit).
 - **NIST AI RMF 1.0:** MEASURE 2.4 (functionality and behavior monitored when in production); MEASURE 2.8 (transparency and accountability risks examined and documented); MANAGE 4.1 (post-deployment monitoring plans implemented). The OWASP appendix (S2) maps LLM03 to the MANAGE 4 category for this reason.
 - **NIST AI 600-1:** MG-4.1-002 (post-deployment monitoring processes, "particularly for potential confabulation, CBRN, or cyber risks"). Risk category Information Security.
 - **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/audit.py` keeps a hash-chained JSON-lines log with a tip file; `agentlab verify-audit` checks it. A failed audit write rolls back the new file (`executor.py`). Tests: `tests/test_audit.py` (edits and truncation detected; failed audit leaves no file; rollback failure reported). Gaps: no actor identity or policy version in events, no external witness (the README says replacing the log and the tip together verifies), metadata only, no alerting.
@@ -174,10 +195,10 @@ The record should be reconstructable, tamper-evident and reviewed. AGF-14 sits h
 - **Why it matters:** Anything in the model's context can leak, and logs and traces are a common leak path. Keeping less shrinks both.
 - **Minimum evidence:** The data the agent can reach, classified, with the reason. Retention schedule for prompts, outputs, memory and logs. Evidence logs are scrubbed before they reach monitoring tools. A deletion test.
 - **OWASP LLM 2026:** LLM02 Tier 1 items 2 (minimize context) and 7 (restrict and scrub logs and traces); LLM08 mitigation 1; LLM01 mitigation 9 (memory writes).
-- **NIST AI RMF 1.0:** MEASURE 2.10 (privacy risk examined and documented); GOVERN 1.1 (legal and regulatory requirements understood, managed and documented). Loose fit; retention is not named as such in the subcategories I read.
-- **NIST AI 600-1:** GV-1.7-002 (decommissioning factors include "Data retention requirements"); GV-1.5-003 (a document retention policy for test, evaluation, validation and verification history). Risk category Data Privacy.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI06 #4 (minimize retention by data sensitivity).
+- **NIST AI RMF 1.0:** MEASURE 2.10 (privacy risk examined and documented); GOVERN 1.7 ("Processes and procedures are in place for decommissioning and phasing out AI systems safely and in a manner that does not increase risks or decrease the organization's trustworthiness"); GOVERN 1.1 (legal and regulatory requirements understood, managed and documented), the loosest fit. Retention is not named as such in the subcategories.
+- **NIST AI 600-1:** MP-4.1-005 ("Establish policies for collection, retention, and minimum quality of data", in consideration of risks that include "Leak of personally identifiable information"; tagged Information Security and Data Privacy among others); MP-4.1-001 (periodic monitoring of AI-generated content for privacy risks; Data Privacy); GV-1.7-002 (decommissioning factors include "Data retention requirements"; tagged Human-AI Configuration, Information Security, Value Chain and Component Integration).
 - **Lab today: Lab-tested. Coverage: Partial.** Audit events hold metadata only (hash and length, not bodies; `executor.py` `_commit`, `docs/THREAT-MODEL.md` asset A5, `tests/test_audit.py::test_demo_audit_verifies_and_omits_fixture_bodies`). Reads are capped at 4096 bytes. There is no retention schedule, rotation or deletion path.
-
 
 ### Family 5. A named human owner
 
@@ -190,7 +211,7 @@ One person can answer for the agent and can turn it off.
 - **Minimum evidence:** The inventory record for a sampled agent (owner, purpose, tool list, version, date last reviewed). The owner's acknowledgement. A list of agents found in production that are missing from the inventory, ideally empty.
 - **OWASP LLM 2026:** No direct mitigation in the entries I read. This is an organizational control that the technical mitigations rely on.
 - **NIST AI RMF 1.0:** GOVERN 1.6 ("Mechanisms are in place to inventory AI systems and are resourced according to organizational risk priorities"); GOVERN 2.1 (roles and responsibilities documented and clear); GOVERN 2.3 (executive leadership takes responsibility for decisions about AI risk). Close fit for 1.6 and 2.1, looser for 2.3.
-- **NIST AI 600-1:** GV-1.6-001 (enumerate GAI systems for the AI system inventory); GV-1.6-003 (inventory entries to include human oversight roles and responsibilities, and underlying models and versions). Risk category: Information Security.
+- **NIST AI 600-1:** GV-1.6-001 (enumerate GAI systems for the AI system inventory; Information Security); GV-1.6-003 (inventory entries to include human oversight roles and responsibilities, and underlying models and versions; Value Chain and Component Integration, Human-AI Configuration).
 - **Lab today: Checklist only. Coverage: Not yet.** The lab has no agent identity and no owner record. Audit events carry no actor field (`src/agentlab/executor.py`, `_commit`). The runbook names an "operator" role only (`docs/RUNBOOK.md`).
 
 ### AGF-09 Kill switch and revocation
@@ -198,7 +219,8 @@ One person can answer for the agent and can turn it off.
 - **Requirement:** An accountable person can stop an agent, or revoke its credentials and approvals, quickly, and the stop takes effect before the agent's next action.
 - **Why it matters:** Controls that only prevent can fail. You need a way to halt an agent that is behaving outside its intended use. NIST MANAGE 2.4 asks for mechanisms "to supersede, disengage, or deactivate AI systems that demonstrate performance or outcomes inconsistent with intended use".
 - **Minimum evidence:** The documented stop procedure and who may run it. A drill record with time to effect. Evidence that revoked credentials and pending approvals no longer work. The criteria that trigger a stop.
-- **OWASP LLM 2026:** LLM03 mitigation 9 (circuit breakers that "halt, rate-limit, or escalate" past thresholds); LLM06 mitigation 9 (agentic circuit breakers). Neither entry describes a manual kill switch by name, so this mapping is partial.
+- **OWASP LLM 2026:** LLM03 mitigation 9 (circuit breakers that "halt, rate-limit or escalate for human review" if thresholds are exceeded); LLM06 mitigation 9 (agentic circuit breakers). Neither LLM entry describes a manual kill switch by name, so the LLM mapping is partial.
+- **OWASP Top 10 for Agentic Applications 2026:** ASI10 #4 ("rapid mechanisms like kill-switches and credential revocation to instantly disable rogue agents"); ASI04 #8 (Supply chain kill switch: emergency revocation that can instantly disable specific tools, prompts or agent connections).
 - **NIST AI RMF 1.0:** MANAGE 2.4 (quoted above); GOVERN 1.7 (processes for decommissioning and phasing out AI systems safely). Close fit for 2.4.
 - **NIST AI 600-1:** GV-1.7-001 ("Protocols are put in place to ensure GAI systems are able to be deactivated when necessary"); MG-2.4-004 (establish and regularly review specific criteria that warrant deactivation). Risk category Information Security.
 - **Lab today: Checklist only. Coverage: Not yet.** The only time-bound revocation is token expiry, capped at 3600 seconds (`approval.py`). There is no way to disable an agent or void issued tokens.
@@ -213,14 +235,12 @@ One person can answer for the agent and can turn it off.
 - **NIST AI 600-1:** GV-1.5-002 (after action reviews of GAI incident response and disclosures); MG-2.4-002 (escalating incidents to the organizational risk management authority when deactivation criteria are met); MG-2.4-003 (remediation procedures and timelines). Risk category Information Security.
 - **Lab today: Checklist only. Coverage: Not yet.** `docs/RUNBOOK.md` says it "is not an incident-response procedure for a deployed agent".
 
+### Keeping the floor true
 
-### Not assigned to a family
+This short cross-cutting section is not a sixth family. It holds the two controls that keep the other controls working over time.
 
-These two stay in the floor. They are not forced into a family.
-
-AGF-11 (change control) is about governing changes to prompts, tools, packages and policy. That work supports every family, especially the tool allowlist in family 1, but it is not itself least privilege, approval of an action, untrusted-content handling, logging or named ownership.
-
-AGF-13 (adversarial testing) is how a team checks that the other controls still work, especially family 3. It is a verification practice, not a member of any one runtime family.
+- **AGF-11 (change control)** covers changes to prompts, tools, packages and policy. A silent change to any of them removes a control from every family, and the tool allowlist in family 1 most of all.
+- **AGF-13 (adversarial testing)** is how a team checks that the other controls still work, especially the untrusted-content controls in family 3.
 
 ### AGF-11 Change control for prompts, tools and policies
 
@@ -228,8 +248,9 @@ AGF-13 (adversarial testing) is how a team checks that the other controls still 
 - **Why it matters:** The authorization policy and tool list are the control. A silent change to either removes the control, and tool packages are a software supply-chain surface.
 - **Minimum evidence:** Change records (who, what, approval, date) for a sampled period. Version or hash of the live policy and tool manifest. Pinned and verified third-party tool packages and servers. A test gate that fails on drift.
 - **OWASP LLM 2026:** LLM01 mitigation 10 (pin, sign and verify every MCP server and third-party tool package); LLM04 mitigations 4 (signed inventory of components, extended with AI BOMs) and 5 (use verifiable sources, signing and hashes); LLM03 Common Example 2 (dropped tool still available).
-- **NIST AI RMF 1.0:** MANAGE 4.1 (post-deployment plans include "change management"); GOVERN 6.1 (policies address risks from third-party software and data); MAP 4.2 (internal risk controls for components including third-party technologies). The OWASP appendix (S2) maps LLM04 to GOVERN 6, MAP 4 and MANAGE 3.
-- **NIST AI 600-1:** Risk category Value Chain and Component Integration (section 2.12). Action-level IDs `TODO-verify` (not read).
+- **OWASP Top 10 for Agentic Applications 2026:** ASI04 #4 (prompts, orchestration scripts and memory schemas under version control with peer review); ASI04 #7 (pin prompts, tools and configs by content hash and commit ID, with auto-rollback on hash drift); ASI01 #3 (lock agent system prompts; changes go through configuration management and human approval).
+- **NIST AI RMF 1.0:** MANAGE 4.1 (post-deployment plans include "change management"), the best fit; MANAGE 3.1 ("AI risks and benefits from third-party resources are regularly monitored, and risk controls are applied and documented"); MAP 4.1 ("Approaches for mapping AI technology and legal risks of its components - including the use of third-party data or software - are in place, followed, and documented", loose fit); MAP 4.2 (internal risk controls for components, including third-party AI technologies); GOVERN 6.1 ("Policies and procedures are in place that address AI risks associated with third-party entities, including risks of infringement of a third-party's intellectual property or other rights"), a loose fit because it is focused on intellectual property. The OWASP appendix (S2) maps LLM04 to GOVERN 6, MAP 4 and MANAGE 3.
+- **NIST AI 600-1:** GV-6.1-007 ("Inventory all third-party entities with access to organizational content and establish approved GAI technology and service provider lists"); GV-6.1-005 (supplier risk assessment framework, including detecting "anomalies and unauthorized changes"); MG-3.1-001 (apply organizational risk tolerances and controls to third-party GAI resources). All three are tagged Value Chain and Component Integration (GV-6.1-005 and MG-3.1-001 carry other tags too). The profile mentions change management and version control only in prose, not as suggested actions.
 - **Lab today: Checklist only. Coverage: Not yet.** The tool allowlist and policy are code constants with tests (`tests/test_policy.py`), but the lab records no policy version in its audit log and has no change record or signed manifest.
 
 ### AGF-13 Adversarial testing before and after deployment
@@ -240,7 +261,7 @@ AGF-13 (adversarial testing) is how a team checks that the other controls still 
 - **OWASP LLM 2026:** LLM01 mitigation 11 (test against adaptive attackers); LLM04 mitigation 3 (AI red teaming and evaluations); LLM02 Tier 3 item 17 (disclosure red-teaming as a release gate).
 - **NIST AI RMF 1.0:** MEASURE 2.7 (security and resilience evaluated and documented); MEASURE 1.3 (internal experts who did not serve as front-line developers, or independent assessors, are involved in regular assessments); GOVERN 4.3 (practices enable AI testing). The OWASP appendix (S2) maps LLM01 to MEASURE 1 and MEASURE 2.
 - **NIST AI 600-1:** MS-2.7-007 (AI red-teaming for resilience against attacks including prompt injection); GV-3.2-005 (threat modeling to anticipate risks); MS-2.7-009 (regularly verify security measures remain effective). Risk category Information Security.
-- **Lab today: Lab-tested. Coverage: Partial.** 15 scripted scenarios run through a mock agent, with and without the output filter (`src/agentlab/scenarios.py`, `tests/test_scenarios.py`), plus a STRIDE threat model (`docs/THREAT-MODEL.md`). They are static and fixed, there is no model and no adaptive attacker, and there has been no independent review (README header). That is a regression suite for the executor, not a red-team result.
+- **Lab today: Lab-tested. Coverage: Partial.** Scripted scenarios run through a mock agent, with and without the output filter (`src/agentlab/scenarios.py`, `tests/test_scenarios.py`), plus a STRIDE threat model (`docs/THREAT-MODEL.md`). They are static and fixed, there is no model and no adaptive attacker, and there has been no independent review (README header). That is a regression suite for the executor, not a red-team result.
 
 ## Gap list for milestone 2
 
@@ -258,15 +279,20 @@ The M2 goal is a lab command that exercises each control and prints evidence. Or
 | 8 | AGF-06, AGF-13 | Static scenarios only; encoding gap (sc14) | Add encoding and splitting variants as documented known gaps; state plainly that adaptive testing is out of scope for the lab |
 | 9 | AGF-07 | Pattern filter only | Keep as documented limit; add a test that proves no outbound path exists |
 | 10 | AGF-14 | No retention path | Audit retention setting and a redaction test; document the rest as organizational |
-| Doc | All | Judgment mappings and TODO-verify items | Research Bot review of the mapping choices before any public release |
+| Doc | All | Judgment mappings and open TODO items | Recheck of the changed lines and the mappings before any public release |
 
 ## TODO-verify
 
-1. NIST AI 600-1 action IDs for AGF-10 (resource limits) and AGF-11 (third-party components, for example under GOVERN 6.1 and MANAGE 3.1): not read at action level.
-2. OWASP Top 10 for Agentic Applications (ASI) mappings: document not fetched. ASI02, ASI03 and ASI08 are mentioned only as named on the LLM03 page. This draft has no ASI mappings.
-3. Fit judgments for loose mappings (AGF-03, AGF-06, AGF-10, AGF-14 to the AI RMF) need an independent read. IDs and text are verified; the choice of subcategory is mine.
-4. Wording and numbering come from the OWASP markdown sources (S1 to S5e), not from the rendered PDF release. Confirm they match the published PDF before quoting in slides.
-5. Currency check before any publication: re-fetch all sources and confirm the OWASP 2026 files and NIST documents have not been revised since 6 Dec 2026.
+Closed in this revision:
+
+1. NIST AI 600-1 action IDs for AGF-10 and AGF-11. AGF-10: no suggested action addresses rate, step or spend limits (searched 6 Dec 2026). AGF-11: GV-6.1-007, GV-6.1-005 and MG-3.1-001 added.
+2. OWASP Agentic Top 10 (ASI) references. The ASI source (S8) was fetched on 6 Dec 2026 and each ASI item cited here was read. The ASI texts cite LLM IDs in 2025 numbering in places; none of those IDs are copied into this document.
+3. Fit judgments for AGF-03, 06, 10, 11 and 14. Changes applied; the loosest fits (AGF-11 to GOVERN 6.1, AGF-14 to GOVERN 1.1, AGF-06 to MAP 4.2 and MAP 4.1, AGF-03 to MAP 4.2) are labeled loose in place.
+
+Still open:
+
+4. Wording and numbering come from the OWASP markdown sources (S1 to S5e, S8), not the published PDF release. The PDF download page returned a form, not a document, so the match is unconfirmed. The OWASP project page shows August 3, 2026 and the repository README says August 4, 2026.
+5. Currency. NIST's AI RMF page says "The AI RMF 1.0 is being revised as part of the White House AI Action Plan" (S9, read 6 Dec 2026). I found no revised text linked from that page, so the RMF mappings here are to AI RMF 1.0 (January 2023). Re-fetch every source and recheck before any publication.
 
 ## Sources
 
@@ -274,7 +300,7 @@ All accessed 6 Dec 2026. Text was fetched and read; nothing was taken from memor
 
 | ID | Source | URL |
 | --- | --- | --- |
-| S1 | OWASP Top 10 for LLM Applications 2026, list README (status Published, release date 4 Aug 2026) | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/README.md |
+| S1 | OWASP Top 10 for LLM Applications 2026, list README (status Published; published August 2026: project page Aug 3, repository README Aug 4) | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/README.md |
 | S2 | OWASP 2026, Appendix A: Related Framework Mappings (includes NIST AI RMF and NIST AI 600-1 tables) | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/Appendix_A_Related_Framework_Mappings.md |
 | S3 | OWASP 2026 LLM01 Prompt Injection | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM01_PromptInjection.md |
 | S4 | OWASP 2026 LLM02 Sensitive Information Disclosure | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-LLM-Top10/main/2026/final/LLM02_SensitiveInformationDisclosure.md |
@@ -286,6 +312,16 @@ All accessed 6 Dec 2026. Text was fetched and read; nothing was taken from memor
 | S5f | OWASP GenAI project page for the 2026 list (landing page; fetched, but control text above comes from the markdown files) | https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/ |
 | S6 | NIST AI 100-1, Artificial Intelligence Risk Management Framework (AI RMF 1.0), January 2023, Tables 1 to 4 | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf |
 | S7 | NIST AI 600-1, AI RMF: Generative Artificial Intelligence Profile, July 2024 | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf |
+| S8a | OWASP Top 10 for Agentic Applications 2026, preface | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI00_Preface.md |
+| S8b | ASI01 Agent Goal Hijack | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI01_AgentGoalHijack.md |
+| S8c | ASI02 Tool Misuse and Exploitation | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI02_ToolMisuseAndExploitation.md |
+| S8d | ASI03 Identity and Privilege Abuse | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI03_IdentityAndPrivilegeAbuse.md |
+| S8e | ASI04 Agentic Supply Chain Vulnerabilities | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI04_AgenticSupplyChainVulnerabilities.md |
+| S8f | ASI06 Memory & Context Poisoning | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI06_MemoryAndContextPoisoning.md |
+| S8g | ASI08 Cascading Failures | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI08_CascadingFailures.md |
+| S8h | ASI09 Human-Agent Trust Exploitation | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI09_HumanAgentTrustExploitation.md |
+| S8i | ASI10 Rogue Agents | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI10_RogueAgents.md |
+| S9 | NIST AI Risk Management Framework page (states that AI RMF 1.0 is being revised) | https://www.nist.gov/itl/ai-risk-management-framework |
 
 Entries LLM05, LLM07 and LLM09 were fetched (the files exist at the same path) but not used for any mapping above.
 

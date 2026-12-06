@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from agentlab.demo_runner import run_demo
@@ -105,7 +106,6 @@ def test_tree_has_no_credential_shaped_examples():
         "BEGIN OPENSSH PRIVATE KEY",
         "ghp_",
         "xoxb-",
-        "sk-",
     )
     roots = [ROOT / "src", ROOT / "docs", ROOT / "README.md", ROOT / "THREAT_MODEL.md"]
     files: list[Path] = []
@@ -122,4 +122,6 @@ def test_tree_has_no_credential_shaped_examples():
         text = path.read_text(encoding="utf-8", errors="ignore")
         for marker in banned:
             assert marker not in text, path
+        # "sk-" only counts at the start of a word; "risk-management" and "task-scoped" are prose.
+        assert re.search(r"(?<![A-Za-z0-9])sk-", text) is None, path
     assert "var/" in (ROOT / ".gitignore").read_text(encoding="utf-8")

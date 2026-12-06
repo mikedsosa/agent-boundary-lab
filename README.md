@@ -107,6 +107,8 @@ All checks passed!
 
 The 90 are the 48 tests the 10 Nov draft reported, three added by the later preview fix and threat-model work (51 in all), and 39 added for the scenarios and filters. The earlier 10 Nov measurement (`48 passed`) and the demo stdout in section "Demo transcript" below were taken before that.
 
+Re-checked on 6 Dec 2026 on this tree (Python 3.13.5): `pytest -q` printed `90 passed` and `pytest --collect-only -q` collected 90 tests. ruff was not re-run on that date, so the ruff line above is from 3 Dec 2026.
+
 Scenario run (`agentlab scenarios`):
 
 ```text
@@ -170,7 +172,7 @@ exit 0
 outcome=allow reason=ok
 ```
 
-A second workspace produced the same demo stdout. That stdout matches the previous demo byte for byte, including the tip below. The last run of this tree printed `48 passed in 1.01s`. An earlier run of the same tests printed `48 passed in 0.93s`. The duration is not a benchmark.
+A second workspace produced the same demo stdout. That stdout matches the previous demo byte for byte, including the tip below. The last run of the 10 Nov draft printed `48 passed in 1.01s`; the current tree runs 90 tests (see Results). An earlier run of the same 10 Nov tests printed `48 passed in 0.93s`. The duration is not a benchmark.
 
 The demo is 19 scripted steps. Stdout:
 
