@@ -81,7 +81,9 @@ def issue_token(key: bytes, action: Action, *, now: int, ttl: int) -> str:
     return _b64(raw) + "." + _b64(signature)
 
 
-def verify_token(key: bytes, token: object, action: Action, now: int) -> str:
+def verify_token(
+    key: bytes, token: object, action: Action, now: int, *, not_before: int = 0
+) -> str:
     """Return the nonce if the token is authentic for this exact action.
 
     Does not consume the nonce. Callers that perform a side effect must use
@@ -118,11 +120,21 @@ def verify_token(key: bytes, token: object, action: Action, now: int) -> str:
         raise BoundaryDenied("approval_not_yet_valid", "approval is not yet valid")
     if now >= exp:
         raise BoundaryDenied("approval_expired", "approval has expired")
+    if iat < not_before:
+        raise BoundaryDenied("approval_revoked", "approval was issued before the last revocation")
     return nonce
 
 
-def authorize(key: bytes, store: "NonceStore", token: object, action: Action, now: int) -> None:
-    nonce = verify_token(key, token, action, now)
+def authorize(
+    key: bytes,
+    store: "NonceStore",
+    token: object,
+    action: Action,
+    now: int,
+    *,
+    not_before: int = 0,
+) -> None:
+    nonce = verify_token(key, token, action, now, not_before=not_before)
     store.consume(nonce)
 
 

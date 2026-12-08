@@ -22,6 +22,8 @@ from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.executor import Executor
 from agentlab.fs import Sandbox
+from agentlab.revocation import STATE_NAME as REVOCATION_NAME
+from agentlab.revocation import RevocationStore
 
 FIXTURE_ROOT = Path(__file__).resolve().parent / "fixtures"
 FIXTURE_FILES = (
@@ -104,6 +106,7 @@ def open_lab(base: Path) -> Lab:
         AuditLog(audit_path),
         NonceStore(operator / "nonces.txt"),
         key,
+        revocation=RevocationStore(operator / REVOCATION_NAME),
     )
     return Lab(base, executor, key)
 

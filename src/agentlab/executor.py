@@ -15,6 +15,7 @@ from agentlab.errors import BoundaryDenied
 from agentlab.fs import Sandbox
 from agentlab.outfilter import scan_egress
 from agentlab.policy import enforce_scope
+from agentlab.revocation import Revocation, RevocationStore
 
 OUTCOMES = frozenset({"allow", "deny", "needs_approval", "error"})
 
@@ -28,11 +29,21 @@ class Result:
 
 
 class Executor:
-    def __init__(self, sandbox: Sandbox, audit: AuditLog, nonces: NonceStore, key: bytes) -> None:
+    def __init__(
+        self,
+        sandbox: Sandbox,
+        audit: AuditLog,
+        nonces: NonceStore,
+        key: bytes,
+        *,
+        revocation: RevocationStore | None = None,
+    ) -> None:
         self.sandbox = sandbox
         self.audit = audit
         self.nonces = nonces
         self.key = key
+        self.revocation = revocation
+        self._not_before = 0
 
     def close(self) -> None:
         self.sandbox.close()
@@ -57,6 +68,7 @@ class Executor:
             )
         action: Action | None = None
         try:
+            self._check_revocation()
             if approval_token is not None and type(approval_token) is not str:
                 return self._commit(
                     "deny",
@@ -95,6 +107,19 @@ class Executor:
             return self._commit("deny", exc.reason, exc.detail, action, None, now)
         except Exception as exc:
             return self._commit("error", "internal_error", type(exc).__name__, action, None, now)
+
+    def record_operator_event(self, reason: str, detail: str, now: int) -> Result:
+        """Write an operator action (stop, reinstate, ...) into the same audit chain."""
+        return self._commit("allow", reason, detail, None, None, now)
+
+    def _check_revocation(self) -> None:
+        """Read the operator stop state before every action. Unreadable means stopped."""
+        if self.revocation is None:
+            return
+        state: Revocation = self.revocation.read()
+        self._not_before = state.not_before
+        if state.active:
+            raise BoundaryDenied("revoked", "the operator has stopped this agent")
 
     def _execute_read(self, action: Action, now: int) -> Result:
         data = self.sandbox.read_file(action.parts)
@@ -142,7 +167,7 @@ class Executor:
             )
         # Consume the nonce before the create so a failed write cannot be retried
         # with the same token. This does not create or modify the destination.
-        authorize(self.key, self.nonces, token, action, now)
+        authorize(self.key, self.nonces, token, action, now, not_before=self._not_before)
         if action.content_bytes is None:
             raise BoundaryDenied("bad_args", "content must be text")
         self.sandbox.create_file(action.parts, action.content_bytes)

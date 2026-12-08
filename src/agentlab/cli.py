@@ -37,6 +37,18 @@ def main(argv: list[str] | None = None) -> int:
     execute.add_argument("--action-file", required=True)
     execute.add_argument("--approval-token", default=None)
 
+    revoke = sub.add_parser("revoke", help="stop the agent: every later action is denied")
+    revoke.add_argument("--workspace", required=True)
+    revoke.add_argument("--reason", default="")
+
+    reinstate = sub.add_parser(
+        "reinstate", help="lift the stop; approvals issued before now stay invalid"
+    )
+    reinstate.add_argument("--workspace", required=True)
+
+    status = sub.add_parser("status", help="show the stop state for a workspace")
+    status.add_argument("--workspace", required=True)
+
     check = sub.add_parser("verify-audit", help="verify the workspace audit chain")
     check.add_argument("--workspace", required=True)
 
@@ -55,6 +67,10 @@ def main(argv: list[str] | None = None) -> int:
             ok, detail = verify(path)
             print(f"outcome={'allow' if ok else 'deny'} reason={detail}")
             return 0 if ok else 1
+        if args.command in ("revoke", "reinstate"):
+            return _stop_command(args)
+        if args.command == "status":
+            return _status(args)
         raw = _load_action(Path(args.action_file))
         if raw is None:
             print("action JSON could not be parsed", file=sys.stderr)
@@ -65,6 +81,33 @@ def main(argv: list[str] | None = None) -> int:
     except BoundaryDenied as exc:
         print(f"{exc.reason}: {exc.detail}", file=sys.stderr)
         return 1
+
+
+def _stop_command(args: argparse.Namespace) -> int:
+    now = _now()
+    with open_lab(Path(args.workspace)) as lab:
+        store = lab.executor.revocation
+        if args.command == "revoke":
+            state = store.revoke(now, args.reason)
+            event = ("operator_revoke", "operator pulled the stop")
+        else:
+            state = store.reinstate(now)
+            event = ("operator_reinstate", "operator lifted the stop")
+        logged = lab.executor.record_operator_event(event[0], event[1], now)
+    print(f"active={str(state.active).lower()} not_before={state.not_before}")
+    if logged.outcome != "allow":
+        print("state changed but the audit record was not written", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _status(args: argparse.Namespace) -> int:
+    with open_lab(Path(args.workspace)) as lab:
+        state = lab.executor.revocation.read()
+    print(f"active={str(state.active).lower()} not_before={state.not_before} since={state.since}")
+    if state.reason:
+        print(f"reason={state.reason}")
+    return 0
 
 
 def _approve(args: argparse.Namespace, raw: object) -> int:
@@ -94,6 +137,9 @@ def _approve(args: argparse.Namespace, raw: object) -> int:
         )
         return 2
     with open_lab(Path(args.workspace)) as lab:
+        if lab.executor.revocation.read().active:
+            print("revoked: the agent is stopped; reinstate before approving", file=sys.stderr)
+            return 1
         token = issue_token(lab.key, action, now=_now(), ttl=args.ttl)
     print(token)
     return 0
