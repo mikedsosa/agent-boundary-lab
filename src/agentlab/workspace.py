@@ -24,6 +24,8 @@ from agentlab.executor import Executor
 from agentlab.fs import Sandbox
 from agentlab.limits import STATE_NAME as USAGE_NAME
 from agentlab.limits import Limits, UsageStore
+from agentlab.manifest import STATE_NAME as MANIFEST_NAME
+from agentlab.manifest import load_manifest
 from agentlab.revocation import STATE_NAME as REVOCATION_NAME
 from agentlab.revocation import RevocationStore
 
@@ -93,7 +95,19 @@ def prepare_workspace(base: Path) -> None:
     (base / "audit").mkdir()
 
 
-def open_lab(base: Path, *, limits: Limits | None = None) -> Lab:
+def open_lab(
+    base: Path,
+    *,
+    limits: Limits | None = None,
+    require_manifest: bool = False,
+    lenient_manifest: bool = False,
+) -> Lab:
+    """Open the boundary around a prepared workspace.
+
+    `lenient_manifest` is for operator commands (stop, status) that must still
+    work when the manifest is damaged: a bad manifest is then ignored instead of
+    raised. The agent path never uses it.
+    """
     base = Path(base)
     sandbox = base / "sandbox"
     operator = base / "operator"
@@ -103,6 +117,16 @@ def open_lab(base: Path, *, limits: Limits | None = None) -> Lab:
     if _inside(sandbox, operator) or _inside(sandbox, audit_path.parent):
         raise BoundaryDenied("layout", "control files must sit outside the sandbox")
     key = load_key(operator / "approval.key", create=True)
+    try:
+        manifest = load_manifest(operator / MANIFEST_NAME)
+    except BoundaryDenied:
+        if not lenient_manifest:
+            raise
+        manifest = None
+    if manifest is not None:
+        if limits is not None:
+            raise BoundaryDenied("layout", "limits come from the manifest when one is installed")
+        limits = manifest.limits
     executor = Executor(
         Sandbox(sandbox),
         AuditLog(audit_path),
@@ -110,6 +134,8 @@ def open_lab(base: Path, *, limits: Limits | None = None) -> Lab:
         key,
         revocation=RevocationStore(operator / REVOCATION_NAME),
         usage=None if limits is None else UsageStore(operator / USAGE_NAME, limits),
+        manifest=manifest,
+        require_manifest=require_manifest,
     )
     return Lab(base, executor, key)
 

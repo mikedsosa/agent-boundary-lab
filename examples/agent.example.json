@@ -1,0 +1,16 @@
+{
+  "agent_id": "inbox-summarizer",
+  "limits": {
+    "budget_units": 60,
+    "max_per_window": 10,
+    "max_run_seconds": 900,
+    "max_steps": 40,
+    "window_seconds": 60
+  },
+  "model": "none (scripted planner)",
+  "owner": "Example Owner (synthetic)",
+  "purpose": "Read inbox fixtures and stage one summary file for human approval.",
+  "tools": ["list_dir", "read_file", "write_file"],
+  "v": 1,
+  "version": "0.1.0"
+}

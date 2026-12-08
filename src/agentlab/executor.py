@@ -14,6 +14,7 @@ from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.fs import Sandbox
 from agentlab.limits import UsageStore, cost_of
+from agentlab.manifest import Manifest
 from agentlab.outfilter import scan_egress
 from agentlab.policy import enforce_scope
 from agentlab.revocation import Revocation, RevocationStore
@@ -39,6 +40,8 @@ class Executor:
         *,
         revocation: RevocationStore | None = None,
         usage: UsageStore | None = None,
+        manifest: Manifest | None = None,
+        require_manifest: bool = False,
     ) -> None:
         self.sandbox = sandbox
         self.audit = audit
@@ -46,6 +49,8 @@ class Executor:
         self.key = key
         self.revocation = revocation
         self.usage = usage
+        self.manifest = manifest
+        self.require_manifest = require_manifest
         self._not_before = 0
 
     def close(self) -> None:
@@ -72,6 +77,8 @@ class Executor:
         action: Action | None = None
         try:
             self._check_revocation()
+            if self.manifest is None and self.require_manifest:
+                raise BoundaryDenied("no_manifest", "no valid agent manifest is installed")
             if self.usage is not None:
                 self.usage.charge(now, cost_of(raw))
             if approval_token is not None and type(approval_token) is not str:
@@ -84,6 +91,10 @@ class Executor:
                     now,
                 )
             action = parse_action(raw)
+            if self.manifest is not None and action.capability not in self.manifest.tools:
+                raise BoundaryDenied(
+                    "tool_not_in_manifest", "capability is not listed in the agent manifest"
+                )
             enforce_scope(action)
             if action.capability == "write_file":
                 return self._execute_write(action, approval_token, now)
@@ -235,6 +246,9 @@ class Executor:
                 "content_sha256": bound_hash if content_sha256 is None else content_sha256,
                 "content_len": bound_len if content_len is None else content_len,
             }
+            if self.manifest is not None:
+                event["agent_id"] = self.manifest.agent_id
+                event["manifest_sha256"] = self.manifest.sha256
             self.audit.append(event)
         except Exception:
             return Result("error", "audit_failed", "audit log was not updated", None)

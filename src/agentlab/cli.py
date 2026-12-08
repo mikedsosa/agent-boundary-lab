@@ -9,6 +9,8 @@ from agentlab.approval import issue_token
 from agentlab.audit import verify
 from agentlab.demo_runner import run_demo
 from agentlab.errors import BoundaryDenied
+from agentlab.manifest import STATE_NAME as MANIFEST_NAME
+from agentlab.manifest import install_manifest
 from agentlab.policy import vet
 from agentlab.scenarios import run_all
 from agentlab.workspace import open_lab
@@ -36,6 +38,19 @@ def main(argv: list[str] | None = None) -> int:
     execute.add_argument("--workspace", required=True)
     execute.add_argument("--action-file", required=True)
     execute.add_argument("--approval-token", default=None)
+    execute.add_argument(
+        "--require-manifest",
+        action="store_true",
+        help="deny every action unless a valid agent manifest is installed",
+    )
+
+    init_agent = sub.add_parser("init-agent", help="install the agent manifest (operator action)")
+    init_agent.add_argument("--workspace", required=True)
+    init_agent.add_argument("--manifest", required=True)
+    init_agent.add_argument("--replace", action="store_true")
+
+    reset = sub.add_parser("reset-usage", help="start a new run: zero the ceilings' counters")
+    reset.add_argument("--workspace", required=True)
 
     revoke = sub.add_parser("revoke", help="stop the agent: every later action is denied")
     revoke.add_argument("--workspace", required=True)
@@ -71,6 +86,10 @@ def main(argv: list[str] | None = None) -> int:
             return _stop_command(args)
         if args.command == "status":
             return _status(args)
+        if args.command == "init-agent":
+            return _init_agent(args)
+        if args.command == "reset-usage":
+            return _reset_usage(args)
         raw = _load_action(Path(args.action_file))
         if raw is None:
             print("action JSON could not be parsed", file=sys.stderr)
@@ -85,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _stop_command(args: argparse.Namespace) -> int:
     now = _now()
-    with open_lab(Path(args.workspace)) as lab:
+    with open_lab(Path(args.workspace), lenient_manifest=True) as lab:
         store = lab.executor.revocation
         if args.command == "revoke":
             state = store.revoke(now, args.reason)
@@ -102,12 +121,56 @@ def _stop_command(args: argparse.Namespace) -> int:
 
 
 def _status(args: argparse.Namespace) -> int:
-    with open_lab(Path(args.workspace)) as lab:
+    with open_lab(Path(args.workspace), lenient_manifest=True) as lab:
         state = lab.executor.revocation.read()
+        manifest = lab.executor.manifest
+        usage = lab.executor.usage
+        counters = None if usage is None else usage.read()
     print(f"active={str(state.active).lower()} not_before={state.not_before} since={state.since}")
     if state.reason:
         print(f"reason={state.reason}")
+    if manifest is None:
+        print("manifest=none")
+    else:
+        print(f"manifest agent_id={manifest.agent_id} version={manifest.version}")
+        print(f"owner={manifest.owner}")
+        print(f"tools={','.join(sorted(manifest.tools))}")
+        print(f"manifest_sha256={manifest.sha256}")
+    if counters is not None:
+        print(f"usage steps={counters['steps']} spent={counters['spent']}")
     return 0
+
+
+def _init_agent(args: argparse.Namespace) -> int:
+    raw = _load_action(Path(args.manifest))
+    if raw is None:
+        print("manifest JSON could not be parsed", file=sys.stderr)
+        return 1
+    now = _now()
+    operator = Path(args.workspace) / "operator"
+    manifest = install_manifest(operator / MANIFEST_NAME, raw, replace=args.replace)
+    with open_lab(Path(args.workspace)) as lab:
+        logged = lab.executor.record_operator_event(
+            "operator_manifest", f"manifest installed v={manifest.version}", now
+        )
+    print(f"installed agent_id={manifest.agent_id} sha256={manifest.sha256}")
+    if logged.outcome != "allow":
+        print("manifest installed but the audit record was not written", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _reset_usage(args: argparse.Namespace) -> int:
+    with open_lab(Path(args.workspace)) as lab:
+        if lab.executor.usage is None:
+            print("no ceilings are configured: install a manifest first", file=sys.stderr)
+            return 1
+        lab.executor.usage.reset()
+        logged = lab.executor.record_operator_event(
+            "operator_reset_usage", "operator started a new run", _now()
+        )
+    print("usage reset")
+    return 0 if logged.outcome == "allow" else 1
 
 
 def _approve(args: argparse.Namespace, raw: object) -> int:
@@ -146,7 +209,7 @@ def _approve(args: argparse.Namespace, raw: object) -> int:
 
 
 def _execute(args: argparse.Namespace, raw: object) -> int:
-    with open_lab(Path(args.workspace)) as lab:
+    with open_lab(Path(args.workspace), require_manifest=args.require_manifest) as lab:
         result = lab.executor.execute(raw, approval_token=args.approval_token, now=_now())
     path = ""
     if type(raw) is dict and type(raw.get("args")) is dict:
