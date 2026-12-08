@@ -16,7 +16,7 @@ The controls are grouped into five families. A short cross-cutting section after
 | 2. Human approval for high-impact actions | AGF-05, AGF-10 | AGF-05 (Demonstrated), AGF-10 (Partial) | none |
 | 3. Untrusted content is data, not instructions | AGF-06, AGF-07 | AGF-06 (Partial), AGF-07 (Partial) | none |
 | 4. Log what it read and what it did | AGF-08, AGF-14 | AGF-08 (Partial), AGF-14 (Partial) | none |
-| 5. A named human owner | AGF-01, AGF-09, AGF-12 | AGF-01 (Partial), AGF-09 (Demonstrated) | AGF-12 (Not yet) |
+| 5. A named human owner | AGF-01, AGF-09, AGF-12 | AGF-01 (Partial), AGF-09 (Demonstrated), AGF-12 (Partial) | none |
 | Keeping the floor true (cross-cutting) | AGF-11, AGF-13 | AGF-11 (Partial), AGF-13 (Partial) | none |
 
 "Lab-tested" means a test or scenario in this repository exercises at least part of the control. "Checklist only" means none does. "Demonstrated" means the lab shows the control working against scripted inputs; "Partial" and "Not yet" say how much of the requirement is covered. None of this means a control is production grade. The lab's own README says it is a local demonstration, there is no model in it, and there has been no independent security review.
@@ -78,7 +78,7 @@ These mappings are my own reading of the OWASP and NIST texts. OWASP and NIST ha
 | 4 | AGF-14 | Data minimization and retention | LLM02, LLM08, LLM01 | Govern, Measure | Lab-tested | Partial |
 | 5. A named human owner | AGF-01 | Agent inventory and named owner | none direct | Govern | Lab-tested | Partial |
 | 5 | AGF-09 | Kill switch and revocation | LLM03, LLM06 | Govern, Manage | Lab-tested | Demonstrated |
-| 5 | AGF-12 | Incident response for agent misuse | LLM02 | Govern, Manage | Checklist only | Not yet |
+| 5 | AGF-12 | Incident response for agent misuse | LLM02 | Govern, Manage | Lab-tested | Partial |
 | Keeping the floor true | AGF-11 | Change control for prompts, tools and policies | LLM04, LLM01, LLM03 | Govern, Map, Manage | Lab-tested | Partial |
 | Keeping the floor true | AGF-13 | Adversarial testing before and after deployment | LLM01, LLM04, LLM02 | Govern, Measure | Lab-tested | Partial |
 
@@ -233,7 +233,7 @@ One person can answer for the agent and can turn it off.
 - **OWASP LLM 2026:** LLM02 Tier 3 item 19 (a disclosure incident-response playbook; scoped to data disclosure, so partial for general agent misuse). No other entry I read has an agent-misuse playbook item.
 - **NIST AI RMF 1.0:** MANAGE 2.3 (procedures followed to respond to and recover from a previously unknown risk); MANAGE 4.3 (processes for tracking, responding to, and recovering from incidents and errors are followed and documented); GOVERN 4.3 (practices enable AI testing, identification of incidents, and information sharing). The OWASP appendix (S2) maps LLM02 to the MANAGE 4 category for its incident-response playbook.
 - **NIST AI 600-1:** GV-1.5-002 (after action reviews of GAI incident response and disclosures); MG-2.4-002 (escalating incidents to the organizational risk management authority when deactivation criteria are met); MG-2.4-003 (remediation procedures and timelines). Risk category Information Security.
-- **Lab today: Checklist only. Coverage: Not yet.** `docs/RUNBOOK.md` says it "is not an incident-response procedure for a deployed agent".
+- **Lab today: Lab-tested. Coverage: Partial.** `docs/AGENT-MISUSE-RUNBOOK.md` is an agent misuse runbook for the local lab with six steps in order: detect, contain (pull the stop), preserve evidence (copy the audit log and tip), investigate, recover, review. `docs/TABLETOP-AGENT-MISUSE.md` is one tabletop scenario built on the runbook, with scripted proposals, decision points and expected observations. Tests: `tests/test_incident_docs.py` runs the runbook's stop, preserve and reinstate commands as written, runs the tabletop sequence and checks its documented outcomes, checks the six steps appear in order, and checks that every `agentlab` command the two documents name exists. Gaps: the documents have not been used in a drill with people; there is no drill record and no after-action review from a real or simulated event; the lab has no alerting, so detection depends on someone reading the log; the runbook does not say who is called outside the lab's operator and owner roles.
 
 ### Keeping the floor true
 
@@ -273,7 +273,7 @@ The M2 goal is a lab command that exercises each control and prints evidence. Ro
 | 2 | AGF-10 | No rate, step or spend ceilings | Done in the lab: deterministic step, window, cost-unit and run-time ceilings that deny and audit; tests | A real token or dollar meter, escalation to a person, per-user or per-team ceilings |
 | 3 | AGF-01 | No agent identity or owner record | Done in the lab: strict manifest (id, owner, tools, version, ceilings); agent id in every audit event; tests | Inventory across agents, owner acknowledgement, review dates |
 | 4 | AGF-11 | No change record | Done in the lab: policy snapshot hash, recorded baseline, drift check, and denial of drift once a baseline is recorded; pinned-hash test and drift tests | A change record with who approved a change and when; prompts, model versions and third-party packages; tamper resistance of the baseline |
-| 5 | AGF-12 | No agent incident procedure | Open: a short agent-misuse runbook (detect, revoke, preserve evidence, review) using the kill switch, plus one tabletop scenario | All of it |
+| 5 | AGF-12 | No agent incident procedure | Done as documents: agent misuse runbook and one tabletop scenario, with tests that run their commands and sequence | A drill with people, a drill record, an after-action review, alerting, who is called outside the lab |
 | 6 | AGF-08 | No external anchor | Partly: agent id and manifest hash are in events | Optional tip export so a copy can be kept outside the agent's reach |
 | 7 | AGF-03 | No per-agent credential scoping | Open: show per-agent scoped approval keys or scopes tied to the agent id | All of it |
 | 8 | AGF-06, AGF-13 | Static scenarios only; encoding gap (sc14) | Open: add encoding and splitting variants as documented known gaps; state plainly that adaptive testing is out of scope for the lab | All of it |

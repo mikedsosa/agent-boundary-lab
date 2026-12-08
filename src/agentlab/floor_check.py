@@ -59,7 +59,7 @@ COVERAGE = {
     "AGF-09": "Demonstrated",
     "AGF-10": "Partial",
     "AGF-11": "Partial",
-    "AGF-12": "Not yet",
+    "AGF-12": "Partial",
     "AGF-13": "Partial",
     "AGF-14": "Partial",
 }
