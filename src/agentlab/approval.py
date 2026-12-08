@@ -120,7 +120,7 @@ def verify_token(
         raise BoundaryDenied("approval_not_yet_valid", "approval is not yet valid")
     if now >= exp:
         raise BoundaryDenied("approval_expired", "approval has expired")
-    if iat < not_before:
+    if iat <= not_before:
         raise BoundaryDenied("approval_revoked", "approval was issued before the last revocation")
     return nonce
 

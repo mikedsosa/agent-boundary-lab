@@ -190,3 +190,29 @@ def test_cli_revoke_execute_approve_reinstate(tmp_path, lab):
     assert chain.returncode == 0, chain.stdout
     reasons = [e["reason"] for e in events(lab)]
     assert "operator_revoke" in reasons and "operator_reinstate" in reasons
+
+
+def test_revoke_and_reinstate_in_the_same_second_still_refuse_the_old_token(lab):
+    # Times are whole seconds, so a token issued, revoked and reinstated within
+    # one second must still be refused once the stop is lifted.
+    action = vet(summary_write())
+    old = issue_token(lab.key, action, now=NOW, ttl=600)
+    store = lab.executor.revocation
+    store.revoke(NOW, "drill")
+    store.reinstate(NOW)
+    stale = lab.executor.execute(summary_write(), approval_token=old, now=NOW + 1)
+    assert (stale.outcome, stale.reason) == ("deny", "approval_revoked")
+    assert list((lab.base / "sandbox" / "out").iterdir()) == []
+
+
+def test_token_issued_in_the_same_second_as_the_reinstate_is_refused_but_the_next_second_works(lab):
+    action = vet(summary_write())
+    store = lab.executor.revocation
+    store.revoke(NOW, "drill")
+    store.reinstate(NOW + 10)
+    same_second = issue_token(lab.key, action, now=NOW + 10, ttl=600)
+    refused = lab.executor.execute(summary_write(), approval_token=same_second, now=NOW + 11)
+    assert (refused.outcome, refused.reason) == ("deny", "approval_revoked")
+    next_second = issue_token(lab.key, action, now=NOW + 11, ttl=600)
+    done = lab.executor.execute(summary_write(), approval_token=next_second, now=NOW + 12)
+    assert (done.outcome, done.reason) == ("allow", "ok")

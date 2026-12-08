@@ -78,7 +78,7 @@ PYTHONPATH=src python3 -m agentlab status --workspace var/demo
 PYTHONPATH=src python3 -m agentlab reinstate --workspace var/demo
 ```
 
-While the stop is set, every `execute` prints `reason=revoked` and exits 3, and `approve --confirm` refuses to sign. `revoke` and `reinstate` are written into the audit log as operator events. After `reinstate`, tokens issued earlier fail with `approval_revoked`; issue a new one. If `execute` prints `revocation_unreadable`, the state file was damaged; the agent stays stopped until you replace it. A manifest (`init-agent`) adds ceilings: `limit_*` denials mean a ceiling was reached, and `reset-usage` starts a new run once you have looked at the log.
+While the stop is set, every `execute` prints `reason=revoked` and exits 3, and `approve --confirm` refuses to sign. `revoke` and `reinstate` are written into the audit log as operator events. After `reinstate`, tokens issued earlier, or in the same second as the reinstate, fail with `approval_revoked`; wait a second, then issue a new one. If `execute` prints `revocation_unreadable`, the state file was damaged; the agent stays stopped until you replace it. A manifest (`init-agent`) adds ceilings: `limit_*` denials mean a ceiling was reached, and `reset-usage` starts a new run once you have looked at the log.
 
 This is how the lab's operator stops the local demo. It is not an incident-response procedure for a deployed agent.
 

@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     revoke.add_argument("--reason", default="")
 
     reinstate = sub.add_parser(
-        "reinstate", help="lift the stop; approvals issued before now stay invalid"
+        "reinstate", help="lift the stop; approvals issued before or at now stay invalid"
     )
     reinstate.add_argument("--workspace", required=True)
 

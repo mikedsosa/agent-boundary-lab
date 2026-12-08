@@ -6,7 +6,7 @@ the very next proposal, not at the end of a run. A state file that exists but
 cannot be read as expected is treated as a stop (fail closed).
 
 Revoking also moves a "not before" time forward when the operator reinstates:
-an approval token issued before that time is refused, so approvals that were
+an approval token issued before or at that time is refused, so approvals that were
 pending when the stop was pulled do not come back to life.
 
 Limits: the file sits on the same machine as the operator and runs as the same
@@ -77,7 +77,7 @@ class RevocationStore:
         return state
 
     def reinstate(self, now: int) -> Revocation:
-        """Lift the stop. Approvals issued before `now` stay invalid."""
+        """Lift the stop. Approvals issued before or at `now` stay invalid."""
         _require_time(now)
         current = self.read()
         if not current.active:

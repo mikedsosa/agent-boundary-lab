@@ -111,7 +111,7 @@ The record cannot carry a `content` or `token` field: the field set is exact, an
 
 ## Stop, ceilings and manifest
 
-`revocation.py`, `limits.py` and `manifest.py` add three checks at the front of `Executor.execute`, in this order: the stop state (read from `operator/revocation.json` on every call), the manifest requirement (strict mode only) and the ceilings (`operator/usage.json`, charged under a file lock). After parsing, the executor denies a capability the manifest does not list. The approval check also refuses a token issued before the last reinstate. A file that exists and cannot be read as expected stops the agent. When a manifest is installed, `_commit` adds `agent_id` and `manifest_sha256` to each audit event; without one the event shape is unchanged.
+`revocation.py`, `limits.py` and `manifest.py` add three checks at the front of `Executor.execute`, in this order: the stop state (read from `operator/revocation.json` on every call), the manifest requirement (strict mode only) and the ceilings (`operator/usage.json`, charged under a file lock). After parsing, the executor denies a capability the manifest does not list. The approval check also refuses a token issued before or at the last reinstate. A file that exists and cannot be read as expected stops the agent. When a manifest is installed, `_commit` adds `agent_id` and `manifest_sha256` to each audit event; without one the event shape is unchanged.
 
 ## What is intentionally absent
 

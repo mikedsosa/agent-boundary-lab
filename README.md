@@ -79,7 +79,7 @@ Because the filter withholds every `TOOL: {json}` line, the filter-on half of th
 
 Three operator-side controls sit in front of the checks above. They are off for `demo` and `scenarios`, and on when the workspace has the file that drives them.
 
-- **Stop.** `agentlab revoke --workspace W --reason TEXT` writes a stop state to `operator/revocation.json`. The executor reads it before every action, so the next proposal is denied with `revoked` and audited, even if it carries a valid approval token. An unreadable state file also stops the agent. `agentlab reinstate` lifts the stop; approvals issued before the reinstate time then fail with `approval_revoked`. `agentlab status` prints the state.
+- **Stop.** `agentlab revoke --workspace W --reason TEXT` writes a stop state to `operator/revocation.json`. The executor reads it before every action, so the next proposal is denied with `revoked` and audited, even if it carries a valid approval token. An unreadable state file also stops the agent. `agentlab reinstate` lifts the stop; approvals issued before the reinstate time, or in the same second as it, then fail with `approval_revoked`, so wait a second before issuing a new approval. `agentlab status` prints the state.
 - **Ceilings.** The `limits` block of the manifest sets steps per run, proposals per window, cost units per run and run seconds. Every proposal is charged, a ceiling hit is denied and audited (`limit_steps`, `limit_rate`, `limit_budget`, `limit_run_time`), and `agentlab reset-usage` starts a new run. Cost units are an abstract table in `limits.py`; the lab has no model, so there is no token or dollar meter.
 - **Manifest.** `agentlab init-agent --workspace W --manifest examples/agent.example.json` validates and installs `operator/agent.json`: agent id, a named owner, purpose, tool list, model label, version and the ceilings. The executor denies a tool the manifest does not list. `agentlab execute --require-manifest` denies everything while no valid manifest is installed. When a manifest is installed, every audit event carries `agent_id` and `manifest_sha256`. The lab cannot check that the owner is a real person.
 
@@ -119,7 +119,7 @@ The 90 are the 48 tests the 10 Nov draft reported, three added by the later prev
 
 Re-checked on 6 Dec 2026 on this tree (Python 3.13.5): `pytest -q` printed `90 passed` and `pytest --collect-only -q` collected 90 tests. ruff was not re-run on that date, so the ruff line above is from 3 Dec 2026.
 
-Re-measured on the `governance-floor-m2` branch after the stop, ceilings, manifest and `floor-check` changes (Python 3.13.5): `pytest -q` printed `184 passed` and `pytest --collect-only -q` collected 184 tests, which is 94 more than the 90 above. `ruff check .` and `ruff format --check .` (ruff 0.17.6, run from a throwaway virtual environment outside this repository, not from the `.[dev]` pin) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=11 pass=11 fail=0 checklist-only=3`. `agentlab demo` still printed the same audit tip as the demo transcript below.
+Re-measured on the `governance-floor-m2` branch after the stop, ceilings, manifest and `floor-check` changes (Python 3.13.5): `pytest -q` printed `184 passed` and `pytest --collect-only -q` collected 184 tests, which is 94 more than the 90 above. `ruff check .` and `ruff format --check .` (ruff 0.17.6, run from a throwaway virtual environment outside this repository, not from the `.[dev]` pin) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=11 pass=11 fail=0 checklist-only=3`. `checked=11` counts controls with scripted checks; the 3 without one (AGF-03, AGF-11, AGF-12) are `checklist-only=3`; together they are all 14. A pass on a Partial control means its scripted assertions pass, not that the requirement is mostly met. `agentlab demo` still printed the same audit tip as the demo transcript below.
 
 Scenario run (`agentlab scenarios`):
 
@@ -184,7 +184,7 @@ exit 0
 outcome=allow reason=ok
 ```
 
-A second workspace produced the same demo stdout. That stdout matches the previous demo byte for byte, including the tip below. The last run of the 10 Nov draft printed `48 passed in 1.01s`; the current tree runs 90 tests (see Results). An earlier run of the same 10 Nov tests printed `48 passed in 0.93s`. The duration is not a benchmark.
+A second workspace produced the same demo stdout. That stdout matches the previous demo byte for byte, including the tip below. The last run of the 10 Nov draft printed `48 passed in 1.01s`; the tree at 3b68761 runs 184 tests (see Results). An earlier run of the same 10 Nov tests printed `48 passed in 0.93s`. The duration is not a benchmark.
 
 The demo is 19 scripted steps. Stdout:
 
