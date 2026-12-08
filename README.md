@@ -75,6 +75,12 @@ The filesystem walk holds the sandbox directory fd and opens children with `O_NO
 
 Because the filter withholds every `TOOL: {json}` line, the filter-on half of the run shows zero proposals reaching the executor. The boundary-alone half is the meaningful result for the executor.
 
+## Change control, incident runbook and tip export
+
+- **Change control.** `src/agentlab/policysnap.py` hashes the allowlist and policy constants. `agentlab accept-baseline --workspace W` records the current policy and manifest hashes in `operator/baseline.json` and logs what the baseline replaced. `agentlab drift-check --workspace W` compares the live hashes with it (exit 0 for `drift=none`, 1 otherwise). Once a baseline is recorded, the executor denies every action while the policy or manifest differs (`policy_drift`, `manifest_drift`). `tests/test_drift.py` pins the policy hash, so a change to a policy constant fails the test until someone reviews it and updates the pin.
+- **Incident runbook.** `docs/AGENT-MISUSE-RUNBOOK.md` gives six steps for the local lab (detect, contain, preserve, investigate, recover, review). `docs/TABLETOP-AGENT-MISUSE.md` is one tabletop scenario built on it.
+- **Tip export.** `agentlab export-tip --workspace W --out FILE` writes the audit tip and record count to a file outside the workspace. `agentlab check-anchor --workspace W --anchor FILE` compares the log with it and reports `ok`, `rewritten_history`, `log_shorter_than_anchor`, `log_invalid` or `anchor_invalid`.
+
 ## Stop, ceilings and manifest
 
 Three operator-side controls sit in front of the checks above. They are off for `demo` and `scenarios`, and on when the workspace has the file that drives them.
@@ -120,6 +126,8 @@ The 90 are the 48 tests the 10 Nov draft reported, three added by the later prev
 Re-checked on 6 Dec 2026 on this tree (Python 3.13.5): `pytest -q` printed `90 passed` and `pytest --collect-only -q` collected 90 tests. ruff was not re-run on that date, so the ruff line above is from 3 Dec 2026.
 
 Re-measured on the `governance-floor-m2` branch at commit 65060bd (Python 3.13.5): `pytest -q` printed `186 passed` and `pytest --collect-only -q` collected 186 tests, which is 96 more than the 90 above. `ruff check .` and `ruff format --check .` (ruff 0.17.6, run from a throwaway virtual environment outside this repository, not from the `.[dev]` pin) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=11 pass=11 fail=0 checklist-only=3`. `checked=11` counts controls with scripted checks; the 3 without one (AGF-03, AGF-11, AGF-12) are `checklist-only=3`; together they are all 14. A pass on a Partial control means its scripted assertions pass, not that the requirement is mostly met. `agentlab demo` still printed the same audit tip as the demo transcript below.
+
+Re-measured on the `governance-floor-m2` branch after the change-control, incident-runbook and tip-export work (Python 3.13.5): `pytest -q` printed `233 passed` and `pytest --collect-only -q` collected 233 tests. `ruff check .` and `ruff format --check .` (ruff 0.17.6, throwaway virtual environment outside this repository) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=12 pass=12 fail=0 checklist-only=2`. `agentlab demo` still printed the same audit tip as the demo transcript below.
 
 Scenario run (`agentlab scenarios`):
 
@@ -233,3 +241,5 @@ Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9
 - The stop state, the usage counters and the manifest are files in `operator/`. The OS user that runs the lab can edit or delete them. They are enforced inside the boundary and are not tamper-proof.
 - Ceilings are per workspace run. Cost is an abstract unit table, not a token or dollar meter, and a ceiling denies and records; it does not notify a person. The manifest is read when the workspace opens, so a change takes effect on the next open.
 - One manifest per workspace: there is no inventory across agents, and the lab cannot verify that the named owner exists or acknowledged the role.
+- Drift enforcement starts only after `agentlab accept-baseline`. A change made before any baseline is recorded is not detected. The baseline is a file in `operator/` that the same OS user can edit, so accepting a change is not a reviewed change record.
+- The exported audit tip (`export-tip`) is an external witness only if it is kept where the agent's OS user cannot write it. It is unsigned.

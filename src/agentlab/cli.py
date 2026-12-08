@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from agentlab.anchorexport import check_anchor, export_tip
 from agentlab.approval import issue_token
 from agentlab.audit import verify
 from agentlab.demo_runner import run_demo
@@ -82,6 +83,16 @@ def main(argv: list[str] | None = None) -> int:
     status = sub.add_parser("status", help="show the stop state for a workspace")
     status.add_argument("--workspace", required=True)
 
+    export = sub.add_parser(
+        "export-tip", help="write the audit tip and record count to a file outside the workspace"
+    )
+    export.add_argument("--workspace", required=True)
+    export.add_argument("--out", required=True)
+
+    anchor = sub.add_parser("check-anchor", help="compare the audit log with an exported tip")
+    anchor.add_argument("--workspace", required=True)
+    anchor.add_argument("--anchor", required=True)
+
     check = sub.add_parser("verify-audit", help="verify the workspace audit chain")
     check.add_argument("--workspace", required=True)
 
@@ -99,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
             text, code = run_floor_check(Path(args.workspace))
             sys.stdout.write(text)
             return code
+        if args.command in ("export-tip", "check-anchor"):
+            return _anchor_command(args)
         if args.command == "verify-audit":
             path = Path(args.workspace) / "audit" / "audit.jsonl"
             ok, detail = verify(path)
@@ -235,6 +248,18 @@ def _baseline_command(args: argparse.Namespace) -> int:
         )
         print("drift=" + ("none" if not drifted else ",".join(drifted)))
         return 0 if not drifted else 1
+
+
+def _anchor_command(args: argparse.Namespace) -> int:
+    base = Path(args.workspace)
+    log = base / "audit" / "audit.jsonl"
+    if args.command == "export-tip":
+        anchor = export_tip(log, Path(args.out), workspace=base)
+        print(f"exported tip={anchor.tip} records={anchor.records}")
+        return 0
+    ok, detail = check_anchor(log, Path(args.anchor))
+    print(f"outcome={'allow' if ok else 'deny'} reason={detail}")
+    return 0 if ok else 1
 
 
 def _approve(args: argparse.Namespace, raw: object) -> int:

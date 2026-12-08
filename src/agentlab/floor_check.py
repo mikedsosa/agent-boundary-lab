@@ -17,6 +17,7 @@ from pathlib import Path
 
 from agentlab.approval import issue_token
 from agentlab.audit import verify
+from agentlab.codec import canonical_json
 from agentlab.errors import BoundaryDenied
 from agentlab.limits import Limits
 from agentlab.manifest import install_manifest, parse_manifest
@@ -66,7 +67,7 @@ COVERAGE = {
 
 CHECKLIST_ONLY = {
     "AGF-03": "no downstream credentials, per-agent identity or rotation in the lab",
-    "AGF-12": "no incident-response procedure for a deployed agent",
+    "AGF-12": "documents only (runbook and tabletop, in tests/test_incident_docs.py)",
 }
 
 EXAMPLE_MANIFEST = {
@@ -260,7 +261,7 @@ def check_agf08(root: Path) -> list[Check]:
         ("an untouched chain verifies", intact),
         ("an edited record is detected", not edited),
         ("a dropped last record is detected", not truncated),
-    ]
+    ] + check_agf08_anchor(root)
 
 
 def check_agf09(root: Path) -> list[Check]:
@@ -409,6 +410,52 @@ def check_agf11(root: Path) -> list[Check]:
         )
     )
     return checks
+
+
+def check_agf08_anchor(root: Path) -> list[Check]:
+    import hashlib
+
+    from agentlab.anchorexport import check_anchor, export_tip
+
+    base = _fresh(root, "agf08-anchor")
+    with open_lab(base) as lab:
+        for i in range(3):
+            _outcome(lab, read(), NOW + i)
+    log = base / "audit" / "audit.jsonl"
+    outside = root / "agf08-kept-elsewhere"
+    outside.mkdir(parents=True, exist_ok=True)
+    anchor = outside / "anchor.json"
+    exported = export_tip(log, anchor, workspace=base)
+    before = check_anchor(log, anchor)
+    with open_lab(base) as lab:
+        _outcome(lab, read(), NOW + 5)
+    grown = check_anchor(log, anchor)
+
+    records = [json.loads(line) for line in log.read_text().splitlines()]
+    previous = "0" * 64
+    out = []
+    for index, record in enumerate(records):
+        record.pop("hash")
+        if index == 0:
+            record["detail"] = "changed"
+        record["prev"] = previous
+        digest = hashlib.sha256(canonical_json(record)).hexdigest()
+        out.append(canonical_json({**record, "hash": digest}))
+        previous = digest
+    log.write_bytes(b"\n".join(out) + b"\n")
+    Path(str(log) + ".tip").write_text(previous + "\n", encoding="ascii")
+    alone = verify(log)[0]
+    anchored = check_anchor(log, anchor)
+    return [
+        ("the tip and record count are exported outside the workspace", exported.records == 3),
+        ("the log matches the exported anchor", before == (True, "ok")),
+        ("a log that only grew still matches the anchor", grown == (True, "ok")),
+        ("rewriting the log and the tip together still passes the plain verify", alone),
+        (
+            "the same rewrite is caught by the exported anchor",
+            anchored == (False, "rewritten_history"),
+        ),
+    ]
 
 
 def check_agf13(root: Path) -> list[Check]:

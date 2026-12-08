@@ -82,6 +82,17 @@ While the stop is set, every `execute` prints `reason=revoked` and exits 3, and 
 
 This is how the lab's operator stops the local demo. It is not an incident-response procedure for a deployed agent.
 
+## Check for drift and export the audit tip
+
+```bash
+PYTHONPATH=src python3 -m agentlab accept-baseline --workspace var/demo
+PYTHONPATH=src python3 -m agentlab drift-check --workspace var/demo
+PYTHONPATH=src python3 -m agentlab export-tip --workspace var/demo --out /path/outside/anchor.json
+PYTHONPATH=src python3 -m agentlab check-anchor --workspace var/demo --anchor /path/outside/anchor.json
+```
+
+`drift-check` prints `drift=none`, or names what changed (`policy`, `manifest`). If it names something, find out who changed it before you run `accept-baseline`, because accepting records the change as allowed. Keep the exported tip somewhere the agent's user cannot write; the file has no signature. For suspected misuse, follow `docs/AGENT-MISUSE-RUNBOOK.md`.
+
 ## Key and tokens
 
 The key is created at `operator/approval.key` on first open, 32 random bytes, mode `0600`. The directory is mode `0700`. A group- or world-readable key is refused. A symlink at the key path is refused.
