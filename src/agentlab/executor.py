@@ -13,6 +13,7 @@ from agentlab.approval import NonceStore, authorize
 from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.fs import Sandbox
+from agentlab.limits import UsageStore, cost_of
 from agentlab.outfilter import scan_egress
 from agentlab.policy import enforce_scope
 from agentlab.revocation import Revocation, RevocationStore
@@ -37,12 +38,14 @@ class Executor:
         key: bytes,
         *,
         revocation: RevocationStore | None = None,
+        usage: UsageStore | None = None,
     ) -> None:
         self.sandbox = sandbox
         self.audit = audit
         self.nonces = nonces
         self.key = key
         self.revocation = revocation
+        self.usage = usage
         self._not_before = 0
 
     def close(self) -> None:
@@ -69,6 +72,8 @@ class Executor:
         action: Action | None = None
         try:
             self._check_revocation()
+            if self.usage is not None:
+                self.usage.charge(now, cost_of(raw))
             if approval_token is not None and type(approval_token) is not str:
                 return self._commit(
                     "deny",

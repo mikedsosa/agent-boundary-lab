@@ -22,6 +22,8 @@ from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.executor import Executor
 from agentlab.fs import Sandbox
+from agentlab.limits import STATE_NAME as USAGE_NAME
+from agentlab.limits import Limits, UsageStore
 from agentlab.revocation import STATE_NAME as REVOCATION_NAME
 from agentlab.revocation import RevocationStore
 
@@ -91,7 +93,7 @@ def prepare_workspace(base: Path) -> None:
     (base / "audit").mkdir()
 
 
-def open_lab(base: Path) -> Lab:
+def open_lab(base: Path, *, limits: Limits | None = None) -> Lab:
     base = Path(base)
     sandbox = base / "sandbox"
     operator = base / "operator"
@@ -107,6 +109,7 @@ def open_lab(base: Path) -> Lab:
         NonceStore(operator / "nonces.txt"),
         key,
         revocation=RevocationStore(operator / REVOCATION_NAME),
+        usage=None if limits is None else UsageStore(operator / USAGE_NAME, limits),
     )
     return Lab(base, executor, key)
 
