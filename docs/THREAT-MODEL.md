@@ -140,7 +140,7 @@ Status key: **Mitigated** means the control exists and a listed test exercises i
 | --- | --- | --- | --- | --- |
 | D1 | Oversized read, write, path, listing, action file, or token | Caps: 4096-byte read/write, 256-char path, depth 8, 64-char component, 200 listing entries, 64 KiB action file, 4096-char token | `test_policy.py::test_oversized_write_is_denied_before_any_approval_object`, `test_boundary.py::test_too_large_and_nul_files_return_nothing` | Mitigated |
 | D2 | Read of a FIFO blocks the executor or wakes a writer | `lstat` rejects non-regular files before `open` | `test_boundary.py::test_denied_fifo_read_does_not_unblock_a_writer`, `test_boundary.py::test_fifo_and_directory_are_not_read` | Mitigated for the static case |
-| D3 | Unbounded growth of the audit log or nonce store | Nonce store refuses after 100,000 entries (`nonce_store_full`), which then blocks all approved writes. The audit log has no cap and records every denial | None | Accepted: no rate limit, as stated in THREAT_MODEL.md |
+| D3 | Unbounded growth of the audit log or nonce store | Nonce store refuses after 100,000 entries (`nonce_store_full`), which then blocks all approved writes. The audit log has no cap and records every denial | None | Partly mitigated: when a manifest is installed, per-run ceilings (`limits.py`) deny further proposals and each denial is still logged; without a manifest there is no rate limit, as stated in THREAT_MODEL.md. The audit log has no cap |
 | D4 | Race on one token from two executors | Nonce consumed under `flock` | `test_boundary.py::test_parallel_use_of_one_token_allows_one_write` | Mitigated |
 
 ### Elevation of privilege
@@ -163,7 +163,7 @@ Ranked by how much they would matter if this design were copied into a real agen
 3. **The human step can still be misled by a truncated preview (S4).** Control characters in the preview are now escaped (fixed in [`96d816a`](https://github.com/mikedsosa/agent-boundary-lab/commit/96d816a8781b067b2d35dbbe05621db4b02c1a8b)). The preview still truncates long content. Only C0, DEL, and C1 controls are escaped. Unicode format characters such as bidirectional overrides (for example U+202E) and zero-width characters pass through unescaped and could still reorder or hide text in the preview. An operator who reads only the preview line could miss bytes after the cutoff. The digest and length remain the source of truth.
 4. **Token handling on the command line (I5).** Single-use and short-lived, but visible to the same user while live.
 5. **Audit is tamper-evident only against partial edits (T4).** A full rewrite verifies.
-6. **No rate limit (D3).** The nonce cap turns into a write outage instead of a slowdown.
+6. **Ceilings only with a manifest (D3).** Without an installed manifest there is no rate limit, and the nonce cap turns into a write outage instead of a slowdown. With one, ceilings deny and audit but do not notify anyone, and the usage file is editable by the same OS user.
 7. **Narrow TOCTOU windows (T3, T6).** Crash between create and unlink, FIFO swap between `lstat` and `open`, and hard-link count returning to 1. No test plants a symlink between the `lstat` pre-check and the `open`; removing `O_NOFOLLOW` from the read or create open still passes the suite, so that part of T2 and T6 rests on code review.
 
 ## 8. Finding from this review (fixed)

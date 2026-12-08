@@ -96,3 +96,22 @@ def test_a_check_that_raises_counts_as_a_failure(tmp_path, monkeypatch):
 def test_checklist_only_controls_say_so(tmp_path, control):
     text, _ = run_floor_check(tmp_path / "ws")
     assert "checklist-only:" in _control_line(text, control)
+
+
+def test_coverage_labels_match_the_governance_doc():
+    from pathlib import Path
+
+    from agentlab.floor_check import COVERAGE
+
+    doc = (Path(__file__).resolve().parents[1] / "docs" / "GOVERNANCE_FLOOR.md").read_text(
+        encoding="utf-8"
+    )
+    found: dict[str, str] = {}
+    for row in re.findall(
+        r"^\| [^|]* \| (AGF-\d\d) \|.*\| (Demonstrated|Partial|Not yet) \|$", doc, re.M
+    ):
+        found[row[0]] = row[1]
+    assert found == COVERAGE
+    for control, coverage in COVERAGE.items():
+        section = doc.split(f"### {control} ", 1)[1].split("\n### ", 1)[0]
+        assert f"Coverage: {coverage}.**" in section, control

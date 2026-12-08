@@ -1,6 +1,6 @@
-# Agent Governance Floor (milestone 1 draft)
+# Agent Governance Floor (milestone 2 draft)
 
-> **Status: M1 draft, 6 Dec 2026. Private draft, not published.** Research Bot reviewed commit 80483c0 and returned a narrow FAIL; the required fixes are applied in this revision and the changed lines still need a recheck. This is my own governance framing of a minimum control set for teams that let an AI agent take actions. It is not a compliance standard, not an audit program, and not a claim that any organization or any version of this lab meets NIST or OWASP guidance. The mappings are my reading of the cited texts. Anything I could not verify is marked `TODO-verify`. A public release of this document, or of lab v1.0, needs Mike's own yes.
+> **Status: M2 draft on a local branch. Private draft, not published.** Research Bot passed the M1 text at commit 69d5213. The M2 changes (the statuses and "Lab today" lines for AGF-01, AGF-09 and AGF-10, the AGF-08 and AGF-11 notes, and the gap list) have not been fact-checked yet. This is my own governance framing of a minimum control set for teams that let an AI agent take actions. It is not a compliance standard, not an audit program, and not a claim that any organization or any version of this lab meets NIST or OWASP guidance. The mappings are my reading of the cited texts. Anything I could not verify is marked `TODO-verify`. A public release of this document, or of lab v1.0, needs Mike's own yes.
 
 ## For security leaders
 
@@ -13,10 +13,10 @@ The controls are grouped into five families. A short cross-cutting section after
 | Family | Controls | Lab-tested | Checklist only |
 | --- | --- | --- | --- |
 | 1. Least privilege on tools and data | AGF-02, AGF-03, AGF-04 | AGF-02 (Demonstrated), AGF-04 (Demonstrated) | AGF-03 (Not yet) |
-| 2. Human approval for high-impact actions | AGF-05, AGF-10 | AGF-05 (Demonstrated) | AGF-10 (Not yet) |
+| 2. Human approval for high-impact actions | AGF-05, AGF-10 | AGF-05 (Demonstrated), AGF-10 (Partial) | none |
 | 3. Untrusted content is data, not instructions | AGF-06, AGF-07 | AGF-06 (Partial), AGF-07 (Partial) | none |
 | 4. Log what it read and what it did | AGF-08, AGF-14 | AGF-08 (Partial), AGF-14 (Partial) | none |
-| 5. A named human owner | AGF-01, AGF-09, AGF-12 | none | AGF-01, AGF-09, AGF-12 (all Not yet) |
+| 5. A named human owner | AGF-01, AGF-09, AGF-12 | AGF-01 (Partial), AGF-09 (Demonstrated) | AGF-12 (Not yet) |
 | Keeping the floor true (cross-cutting) | AGF-11, AGF-13 | AGF-13 (Partial) | AGF-11 (Not yet) |
 
 "Lab-tested" means a test or scenario in this repository exercises at least part of the control. "Checklist only" means none does. "Demonstrated" means the lab shows the control working against scripted inputs; "Partial" and "Not yet" say how much of the requirement is covered. None of this means a control is production grade. The lab's own README says it is a local demonstration, there is no model in it, and there has been no independent security review.
@@ -71,13 +71,13 @@ These mappings are my own reading of the OWASP and NIST texts. OWASP and NIST ha
 | 1 | AGF-03 | Least-privilege credentials, held outside the model | LLM03, LLM01, LLM08, LLM02 | Govern, Map | Checklist only | Not yet |
 | 1 | AGF-04 | Authorization enforced outside the model | LLM03, LLM01, LLM08, LLM10 | Govern, Measure | Lab-tested | Demonstrated |
 | 2. Human approval for high-impact actions | AGF-05 | Human approval bound to the exact action | LLM03, LLM01 | Govern, Map | Lab-tested | Demonstrated |
-| 2 | AGF-10 | Rate, step and spend limits | LLM06, LLM03 | Manage | Checklist only | Not yet |
+| 2 | AGF-10 | Rate, step and spend limits | LLM06, LLM03 | Manage | Lab-tested | Partial |
 | 3. Untrusted content is data, not instructions | AGF-06 | Untrusted content handling and input provenance | LLM01 | Map, Measure | Lab-tested | Partial |
 | 3 | AGF-07 | Output and egress limits | LLM10, LLM01, LLM06, LLM02 | Measure | Lab-tested | Partial |
 | 4. Log what it read and what it did | AGF-08 | Tamper-evident audit log | LLM03, LLM10, LLM02, LLM01 | Measure, Manage | Lab-tested | Partial |
 | 4 | AGF-14 | Data minimization and retention | LLM02, LLM08, LLM01 | Govern, Measure | Lab-tested | Partial |
-| 5. A named human owner | AGF-01 | Agent inventory and named owner | none direct | Govern | Checklist only | Not yet |
-| 5 | AGF-09 | Kill switch and revocation | LLM03, LLM06 | Govern, Manage | Checklist only | Not yet |
+| 5. A named human owner | AGF-01 | Agent inventory and named owner | none direct | Govern | Lab-tested | Partial |
+| 5 | AGF-09 | Kill switch and revocation | LLM03, LLM06 | Govern, Manage | Lab-tested | Demonstrated |
 | 5 | AGF-12 | Incident response for agent misuse | LLM02 | Govern, Manage | Checklist only | Not yet |
 | Keeping the floor true | AGF-11 | Change control for prompts, tools and policies | LLM04, LLM01, LLM03 | Govern, Map, Manage | Checklist only | Not yet |
 | Keeping the floor true | AGF-13 | Adversarial testing before and after deployment | LLM01, LLM04, LLM02 | Govern, Measure | Lab-tested | Partial |
@@ -147,7 +147,7 @@ High-impact actions include money, access changes and external messages. Approva
 - **OWASP Top 10 for Agentic Applications 2026:** ASI02 #5 (Adaptive Tool Budgeting: usage ceilings with automatic revocation or throttling when exceeded); ASI08 #7 (blast-radius guardrails such as quotas, progress caps and circuit breakers between planner and executor).
 - **NIST AI RMF 1.0:** MANAGE 1.3 (responses to high-priority risks developed, planned and documented), loose fit; MANAGE 2.4 (mechanisms to supersede, disengage, or deactivate AI systems), which fits the halting part better. The OWASP appendix (S2) maps LLM06 to the MANAGE 1 category.
 - **NIST AI 600-1:** No suggested action addresses rate, step or spend limits (searched the extracted text for rate limit, throttle, quota, budget, spend, resource limit and circuit on 6 Dec 2026).
-- **Lab today: Checklist only. Coverage: Not yet.** The lab has per-call size caps only (4096 bytes, path depth 8; `paths.py`) and a cap on stored nonces. The README states it does not rate-limit.
+- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/limits.py` enforces four ceilings before an action is parsed: steps per run, proposals per time window, cost units per run and seconds since the first charged proposal. The ceilings come from the `limits` block of the agent manifest (`src/agentlab/manifest.py`). Every proposal is charged, including ones that are later denied. A proposal that reaches a ceiling is denied and written to the audit log with the reason `limit_steps`, `limit_rate`, `limit_budget` or `limit_run_time`, and the counters do not change. A usage file that cannot be read as expected is treated as a stop. Tests: `tests/test_limits.py`, `tests/test_manifest.py::test_manifest_supplies_the_ceilings`. Gaps: cost is an abstract unit table, because the lab has no model and no paid service, so there is no token or dollar meter and no spend cap tied to a provider account; a ceiling denies and records, and it does not notify or escalate to a person; ceilings are per workspace run, not per user or team; the same OS user that runs the lab can edit the usage file. The per-call size caps (4096 bytes, path depth 8; `paths.py`) still apply.
 
 ### Family 3. Untrusted content is data, not instructions
 
@@ -187,7 +187,7 @@ The record should be reconstructable, tamper-evident and reviewed. The logs them
 - **OWASP Top 10 for Agentic Applications 2026:** ASI10 #1 (immutable and signed audit logs of agent actions, tool calls and inter-agent communication); ASI09 #2 (immutable logs: tamper-proof records of user queries and agent actions); ASI01 #4 (record goal deviations for audit).
 - **NIST AI RMF 1.0:** MEASURE 2.4 (functionality and behavior monitored when in production); MEASURE 2.8 (transparency and accountability risks examined and documented); MANAGE 4.1 (post-deployment monitoring plans implemented). The OWASP appendix (S2) maps LLM03 to the MANAGE 4 category for this reason.
 - **NIST AI 600-1:** MG-4.1-002 (post-deployment monitoring processes, "particularly for potential confabulation, CBRN, or cyber risks"). Risk category Information Security.
-- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/audit.py` keeps a hash-chained JSON-lines log with a tip file; `agentlab verify-audit` checks it. A failed audit write rolls back the new file (`executor.py`). Tests: `tests/test_audit.py` (edits and truncation detected; failed audit leaves no file; rollback failure reported). Gaps: no actor identity or policy version in events, no external witness (the README says replacing the log and the tip together verifies), metadata only, no alerting.
+- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/audit.py` keeps a hash-chained JSON-lines log with a tip file; `agentlab verify-audit` checks it. A failed audit write rolls back the new file (`executor.py`). Tests: `tests/test_audit.py` (edits and truncation detected; failed audit leaves no file; rollback failure reported). When a manifest is installed, events carry the agent id and the manifest hash (`tests/test_manifest.py`). Gaps: no policy version beyond that manifest hash, no external witness (the README says replacing the log and the tip together verifies), metadata only, no alerting.
 
 ### AGF-14 Data minimization and retention
 
@@ -212,7 +212,7 @@ One person can answer for the agent and can turn it off.
 - **OWASP LLM 2026:** No direct mitigation in the entries I read. This is an organizational control that the technical mitigations rely on.
 - **NIST AI RMF 1.0:** GOVERN 1.6 ("Mechanisms are in place to inventory AI systems and are resourced according to organizational risk priorities"); GOVERN 2.1 (roles and responsibilities documented and clear); GOVERN 2.3 (executive leadership takes responsibility for decisions about AI risk). Close fit for 1.6 and 2.1, looser for 2.3.
 - **NIST AI 600-1:** GV-1.6-001 (enumerate GAI systems for the AI system inventory; Information Security); GV-1.6-003 (inventory entries to include human oversight roles and responsibilities, and underlying models and versions; Value Chain and Component Integration, Human-AI Configuration).
-- **Lab today: Checklist only. Coverage: Not yet.** The lab has no agent identity and no owner record. Audit events carry no actor field (`src/agentlab/executor.py`, `_commit`). The runbook names an "operator" role only (`docs/RUNBOOK.md`).
+- **Lab today: Lab-tested. Coverage: Partial.** `src/agentlab/manifest.py` validates one manifest per agent: agent id, a named owner (placeholder owners such as "TBD" are rejected), purpose, tool list, model or version label, and run ceilings. The executor denies a tool the manifest does not list (`tool_not_in_manifest`), and in strict mode denies every action when no valid manifest is installed (`no_manifest`). A damaged manifest stops the agent instead of dropping its limits. When a manifest is installed, every audit event carries `agent_id` and `manifest_sha256` (`src/agentlab/audit.py`). Tests: `tests/test_manifest.py`. Gaps: the lab holds one agent per workspace, so there is no inventory across agents and no list of agents found running that are missing from it; it cannot check that the named owner is a real, reachable person; it records no owner acknowledgement and enforces no review date (the manifest has no "last reviewed" field).
 
 ### AGF-09 Kill switch and revocation
 
@@ -223,7 +223,7 @@ One person can answer for the agent and can turn it off.
 - **OWASP Top 10 for Agentic Applications 2026:** ASI10 #4 ("rapid mechanisms like kill-switches and credential revocation to instantly disable rogue agents"); ASI04 #8 (Supply chain kill switch: emergency revocation that can instantly disable specific tools, prompts or agent connections).
 - **NIST AI RMF 1.0:** MANAGE 2.4 (quoted above); GOVERN 1.7 (processes for decommissioning and phasing out AI systems safely). Close fit for 2.4.
 - **NIST AI 600-1:** GV-1.7-001 ("Protocols are put in place to ensure GAI systems are able to be deactivated when necessary"); MG-2.4-004 (establish and regularly review specific criteria that warrant deactivation). Risk category Information Security.
-- **Lab today: Checklist only. Coverage: Not yet.** The only time-bound revocation is token expiry, capped at 3600 seconds (`approval.py`). There is no way to disable an agent or void issued tokens.
+- **Lab today: Lab-tested. Coverage: Demonstrated.** `src/agentlab/revocation.py` keeps a stop state in `operator/`, outside the sandbox and every tool root. The executor reads it before every action, before parsing and before a ceiling is charged, so the stop applies to the next proposal on the same running executor. While the stop is set every action is denied (`revoked`) and audited, including a proposal that carries a valid approval token. An unreadable, malformed or symlinked state file is treated as a stop. After `reinstate`, an approval issued before the reinstate time is refused (`approval_revoked`), so pending approvals do not come back. The operator commands `revoke`, `reinstate` and `status` are in `src/agentlab/cli.py`, and `revoke` and `reinstate` are written into the audit chain; `approve` refuses to issue a token while the stop is set. Tests: `tests/test_killswitch.py`. Limits: the state file is writable by the same OS user that runs the lab, so this shows enforcement inside the boundary and is not tamper-proof; the lab holds no downstream credentials, so there are none to revoke (see AGF-03); the lab keeps no drill record or time-to-effect measure and defines no stop criteria, which are organizational.
 
 ### AGF-12 Incident response for agent misuse
 
@@ -251,7 +251,7 @@ This short cross-cutting section is not a sixth family. It holds the two control
 - **OWASP Top 10 for Agentic Applications 2026:** ASI04 #4 (prompts, orchestration scripts and memory schemas under version control with peer review); ASI04 #7 (pin prompts, tools and configs by content hash and commit ID, with auto-rollback on hash drift); ASI01 #3 (lock agent system prompts; changes go through configuration management and human approval).
 - **NIST AI RMF 1.0:** MANAGE 4.1 (post-deployment plans include "change management"), the best fit; MANAGE 3.1 ("AI risks and benefits from third-party resources are regularly monitored, and risk controls are applied and documented"); MAP 4.1 ("Approaches for mapping AI technology and legal risks of its components - including the use of third-party data or software - are in place, followed, and documented", loose fit); MAP 4.2 (internal risk controls for components, including third-party AI technologies); GOVERN 6.1 ("Policies and procedures are in place that address AI risks associated with third-party entities, including risks of infringement of a third-party's intellectual property or other rights"), a loose fit because it is focused on intellectual property. The OWASP appendix (S2) maps LLM04 to GOVERN 6, MAP 4 and MANAGE 3.
 - **NIST AI 600-1:** GV-6.1-007 ("Inventory all third-party entities with access to organizational content and establish approved GAI technology and service provider lists"); GV-6.1-005 (supplier risk assessment framework, including detecting "anomalies and unauthorized changes"); MG-3.1-001 (apply organizational risk tolerances and controls to third-party GAI resources). All three are tagged Value Chain and Component Integration (GV-6.1-005 and MG-3.1-001 carry other tags too). The profile mentions change management and version control only in prose, not as suggested actions.
-- **Lab today: Checklist only. Coverage: Not yet.** The tool allowlist and policy are code constants with tests (`tests/test_policy.py`), but the lab records no policy version in its audit log and has no change record or signed manifest.
+- **Lab today: Checklist only. Coverage: Not yet.** The tool allowlist and policy are code constants with tests (`tests/test_policy.py`), but the lab has no change record and no signed manifest. When a manifest is installed, its SHA-256 is in every audit event and installing one is an audit event (`tests/test_manifest.py`). There is no test that fails when the manifest drifts without a recorded change, and the allowlist and policy constants are not hashed.
 
 ### AGF-13 Adversarial testing before and after deployment
 
@@ -265,21 +265,21 @@ This short cross-cutting section is not a sixth family. It holds the two control
 
 ## Gap list for milestone 2
 
-The M2 goal is a lab command that exercises each control and prints evidence. Ordered by how much floor each closes:
+The M2 goal is a lab command that exercises each control and prints evidence. Rows 1 to 3 have lab work and tests behind them; the "Still open" column says what each leaves out.
 
-| Priority | Control | Gap | Proposed M2 work |
-| --- | --- | --- | --- |
-| 1 | AGF-09 | No kill switch | A revocation marker the executor checks before every action, a CLI command to set it, tests that pending tokens fail after revoke |
-| 2 | AGF-10 | No rate, step or spend ceilings | Deterministic per-run step and per-window call ceilings that deny and audit; tests |
-| 3 | AGF-01 | No agent identity or owner record | A small agent manifest (id, owner, tools, version); agent id added to every audit event |
-| 4 | AGF-11 | No change record | Record a hash of the capability and policy manifest in the audit log; a test that fails when the manifest drifts without a recorded change |
-| 5 | AGF-12 | No agent incident procedure | A short agent-misuse runbook (detect, revoke, preserve evidence, review) using the kill switch, plus one tabletop scenario |
-| 6 | AGF-08 | No actor or policy version, no external anchor | Add actor and policy hash to events; optional tip export so a copy can be kept outside the agent's reach |
-| 7 | AGF-03 | No per-agent credential scoping | Show per-agent scoped approval keys or scopes tied to the agent id |
-| 8 | AGF-06, AGF-13 | Static scenarios only; encoding gap (sc14) | Add encoding and splitting variants as documented known gaps; state plainly that adaptive testing is out of scope for the lab |
-| 9 | AGF-07 | Pattern filter only | Keep as documented limit; add a test that proves no outbound path exists |
-| 10 | AGF-14 | No retention path | Audit retention setting and a redaction test; document the rest as organizational |
-| Doc | All | Judgment mappings and open TODO items | Recheck of the changed lines and the mappings before any public release |
+| Priority | Control | Gap | M2 work | Still open |
+| --- | --- | --- | --- | --- |
+| 1 | AGF-09 | No kill switch | Done in the lab: stop state checked before every action, CLI to set and lift it, tests that pending approvals fail after revoke | Tamper resistance, drill record and stop criteria, revoking real credentials |
+| 2 | AGF-10 | No rate, step or spend ceilings | Done in the lab: deterministic step, window, cost-unit and run-time ceilings that deny and audit; tests | A real token or dollar meter, escalation to a person, per-user or per-team ceilings |
+| 3 | AGF-01 | No agent identity or owner record | Done in the lab: strict manifest (id, owner, tools, version, ceilings); agent id in every audit event; tests | Inventory across agents, owner acknowledgement, review dates |
+| 4 | AGF-11 | No change record | Partly: manifest hash is in audit events and installing a manifest is an audit event | A test that fails when the manifest drifts without a recorded change; hash of the allowlist and policy constants |
+| 5 | AGF-12 | No agent incident procedure | Open: a short agent-misuse runbook (detect, revoke, preserve evidence, review) using the kill switch, plus one tabletop scenario | All of it |
+| 6 | AGF-08 | No external anchor | Partly: agent id and manifest hash are in events | Optional tip export so a copy can be kept outside the agent's reach |
+| 7 | AGF-03 | No per-agent credential scoping | Open: show per-agent scoped approval keys or scopes tied to the agent id | All of it |
+| 8 | AGF-06, AGF-13 | Static scenarios only; encoding gap (sc14) | Open: add encoding and splitting variants as documented known gaps; state plainly that adaptive testing is out of scope for the lab | All of it |
+| 9 | AGF-07 | Pattern filter only | Open: keep as documented limit; add a test that proves no outbound path exists | All of it |
+| 10 | AGF-14 | No retention path | Open: audit retention setting and a redaction test; document the rest as organizational | All of it |
+| Doc | All | Judgment mappings and open TODO items | Recheck of the changed lines and the mappings before any public release | All of it |
 
 ## TODO-verify
 
@@ -325,4 +325,4 @@ All accessed 6 Dec 2026. Text was fetched and read; nothing was taken from memor
 
 Entries LLM05, LLM07 and LLM09 were fetched (the files exist at the same path) but not used for any mapping above.
 
-The "Lab today" column cites files in this repository at commit `4d7639f` (branch `private/scenarios-2026-12-03`). "Lab-tested" means a test or scenario in that tree exercises at least part of the control; "Checklist only" means none does. "Demonstrated", "Partial" and "Not yet" describe how much of the requirement that coverage reaches. Nothing in the column was re-measured for this draft; test names are cited from the test files, not from a fresh run.
+The "Lab today" column cites files in this repository at commit `f487b9d` (local branch `governance-floor-m2`, built on `private/scenarios-2026-12-03`). "Lab-tested" means a test or scenario in that tree exercises at least part of the control; "Checklist only" means none does. "Demonstrated", "Partial" and "Not yet" describe how much of the requirement that coverage reaches. The test suite was run on this tree after the M2 changes and its result is recorded in the README; test names in the column are cited from the test files.

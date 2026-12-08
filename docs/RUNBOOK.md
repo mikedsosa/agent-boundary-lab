@@ -70,6 +70,18 @@ Do not delete the workspace as a cleanup step until you have copied out whatever
 
 On failure, stop the demo, keep the directory, and do not truncate the log to "repair" it. If you stored a tip somewhere else, compare it. This runbook does not do that copy for you.
 
+## Stop the agent
+
+```bash
+PYTHONPATH=src python3 -m agentlab revoke --workspace var/demo --reason "drill"
+PYTHONPATH=src python3 -m agentlab status --workspace var/demo
+PYTHONPATH=src python3 -m agentlab reinstate --workspace var/demo
+```
+
+While the stop is set, every `execute` prints `reason=revoked` and exits 3, and `approve --confirm` refuses to sign. `revoke` and `reinstate` are written into the audit log as operator events. After `reinstate`, tokens issued earlier fail with `approval_revoked`; issue a new one. If `execute` prints `revocation_unreadable`, the state file was damaged; the agent stays stopped until you replace it. A manifest (`init-agent`) adds ceilings: `limit_*` denials mean a ceiling was reached, and `reset-usage` starts a new run once you have looked at the log.
+
+This is how the lab's operator stops the local demo. It is not an incident-response procedure for a deployed agent.
+
 ## Key and tokens
 
 The key is created at `operator/approval.key` on first open, 32 random bytes, mode `0600`. The directory is mode `0700`. A group- or world-readable key is refused. A symlink at the key path is refused.

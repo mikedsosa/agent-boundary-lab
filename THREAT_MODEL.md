@@ -37,7 +37,7 @@ No model is called. Handwritten scenarios are a way to drive the boundary. They 
 - Another program running as the same OS user, or a bug that never calls `Executor`.
 - Kernel exploits, container escapes, and a hostile operator who already holds the approval key.
 - A model, a prompt, retrieval, or tool-result re-injection into a model. The executor returns read text to its caller. This demo does not feed that text back into a planner. A real integration that does would face indirect prompt injection again on the next decision; the boundary only sees the next call.
-- Resource exhaustion beyond the fixed size, depth, and listing caps. There is no rate limit.
+- Resource exhaustion beyond the fixed size, depth, and listing caps. Per-run ceilings apply only when an agent manifest is installed; there is no token or dollar meter.
 - Confining a process that never calls `Executor`. Mount id checks apply only to descriptors this walk opens.
 
 ## What is enforced

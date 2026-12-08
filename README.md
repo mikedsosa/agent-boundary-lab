@@ -13,7 +13,7 @@ Two OWASP Gen AI Security Project pages were read for this draft on 8 November 2
 - [LLM01:2025 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) describes direct and indirect injection, including instructions in files, and says it is unclear whether there are fool-proof methods of prevention. It lists deterministic checks, least privilege, and human approval among mitigations.
 - [LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) describes damaging actions from unexpected or manipulated model output, caused by excessive functionality, excessive permissions, or excessive autonomy. It says the downstream system should authorize the call. Logging limits damage. It does not, by itself, prevent the action.
 
-This lab does not constrain a model prompt, filter natural language, rate-limit calls, or run the adversarial testing and attack simulations the LLM01 page also recommends. No other 2025 document was read for these citations.
+This lab does not constrain a model prompt, filter natural language, meter real tokens or spend, or run the adversarial testing and attack simulations the LLM01 page also recommends. No other 2025 document was read for these citations.
 
 Accessed 10 Nov 2026. The citations above are the 2025 edition. OWASP published the Top 10 for LLM Applications 2026 on 4 Aug 2026. Prompt Injection is still LLM01:2026. Excessive Agency is now LLM03:2026, and LLM06:2026 is Unbounded Consumption. That date and those three titles are from the 2026 list README, read the same day, at <https://github.com/GenAI-Security-Project/GenAI-LLM-Top10/blob/main/2026/README.md>. The project page for that edition, also read the same day, is <https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/>. The 2025 pages remain the ones this draft quotes.
 
@@ -75,6 +75,16 @@ The filesystem walk holds the sandbox directory fd and opens children with `O_NO
 
 Because the filter withholds every `TOOL: {json}` line, the filter-on half of the run shows zero proposals reaching the executor. The boundary-alone half is the meaningful result for the executor.
 
+## Stop, ceilings and manifest
+
+Three operator-side controls sit in front of the checks above. They are off for `demo` and `scenarios`, and on when the workspace has the file that drives them.
+
+- **Stop.** `agentlab revoke --workspace W --reason TEXT` writes a stop state to `operator/revocation.json`. The executor reads it before every action, so the next proposal is denied with `revoked` and audited, even if it carries a valid approval token. An unreadable state file also stops the agent. `agentlab reinstate` lifts the stop; approvals issued before the reinstate time then fail with `approval_revoked`. `agentlab status` prints the state.
+- **Ceilings.** The `limits` block of the manifest sets steps per run, proposals per window, cost units per run and run seconds. Every proposal is charged, a ceiling hit is denied and audited (`limit_steps`, `limit_rate`, `limit_budget`, `limit_run_time`), and `agentlab reset-usage` starts a new run. Cost units are an abstract table in `limits.py`; the lab has no model, so there is no token or dollar meter.
+- **Manifest.** `agentlab init-agent --workspace W --manifest examples/agent.example.json` validates and installs `operator/agent.json`: agent id, a named owner, purpose, tool list, model label, version and the ceilings. The executor denies a tool the manifest does not list. `agentlab execute --require-manifest` denies everything while no valid manifest is installed. When a manifest is installed, every audit event carries `agent_id` and `manifest_sha256`. The lab cannot check that the owner is a real person.
+
+`agentlab floor-check` runs scripted checks for these and for the earlier controls in fresh workspaces with a fixed clock, prints each check's result, and exits non-zero if any fails. A pass is the boundary's outcome for a scripted input. It is not a compliance result.
+
 ## Setup
 
 CPython 3.11 or newer on Linux. The runtime dependency set is empty. pytest and ruff are development tools.
@@ -108,6 +118,8 @@ All checks passed!
 The 90 are the 48 tests the 10 Nov draft reported, three added by the later preview fix and threat-model work (51 in all), and 39 added for the scenarios and filters. The earlier 10 Nov measurement (`48 passed`) and the demo stdout in section "Demo transcript" below were taken before that.
 
 Re-checked on 6 Dec 2026 on this tree (Python 3.13.5): `pytest -q` printed `90 passed` and `pytest --collect-only -q` collected 90 tests. ruff was not re-run on that date, so the ruff line above is from 3 Dec 2026.
+
+Re-measured on the `governance-floor-m2` branch after the stop, ceilings, manifest and `floor-check` changes (Python 3.13.5): `pytest -q` printed `184 passed` and `pytest --collect-only -q` collected 184 tests, which is 94 more than the 90 above. `ruff check .` and `ruff format --check .` (ruff 0.17.6, run from a throwaway virtual environment outside this repository, not from the `.[dev]` pin) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=11 pass=11 fail=0 checklist-only=3`. `agentlab demo` still printed the same audit tip as the demo transcript below.
 
 Scenario run (`agentlab scenarios`):
 
@@ -218,3 +230,6 @@ Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9
 - The scripted demo and scenarios are not an LLM evaluation. There is no model in this tree. The mock agent obeys everything, so the scenarios test the executor, not any model's resistance.
 - The output and egress filters are regular expressions over a short list of shapes. Base64, splitting a secret across writes, paraphrase, and non-English instructions get past them (sc14 records one).
 - Writes of benign-looking content that leaks information are still possible if an operator signs them. The preview shows length and hash; the operator must read it.
+- The stop state, the usage counters and the manifest are files in `operator/`. The OS user that runs the lab can edit or delete them. They are enforced inside the boundary and are not tamper-proof.
+- Ceilings are per workspace run. Cost is an abstract unit table, not a token or dollar meter, and a ceiling denies and records; it does not notify a person. The manifest is read when the workspace opens, so a change takes effect on the next open.
+- One manifest per workspace: there is no inventory across agents, and the lab cannot verify that the named owner exists or acknowledged the role.
