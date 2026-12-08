@@ -13,6 +13,7 @@ from agentlab.floor_check import run_floor_check
 from agentlab.manifest import STATE_NAME as MANIFEST_NAME
 from agentlab.manifest import install_manifest
 from agentlab.policy import vet
+from agentlab.policysnap import compare, policy_sha256
 from agentlab.scenarios import run_all
 from agentlab.workspace import open_lab
 
@@ -33,6 +34,17 @@ def main(argv: list[str] | None = None) -> int:
         "floor-check", help="run the per-control checks and print what each showed"
     )
     floor.add_argument("--workspace", default="var/floor-check")
+
+    accept = sub.add_parser(
+        "accept-baseline",
+        help="record the current policy and manifest hashes as the accepted baseline",
+    )
+    accept.add_argument("--workspace", required=True)
+
+    drift = sub.add_parser(
+        "drift-check", help="compare the live policy and manifest with the recorded baseline"
+    )
+    drift.add_argument("--workspace", required=True)
 
     approve = sub.add_parser("approve", help="issue an approval token for one write")
     approve.add_argument("--workspace", required=True)
@@ -96,6 +108,8 @@ def main(argv: list[str] | None = None) -> int:
             return _stop_command(args)
         if args.command == "status":
             return _status(args)
+        if args.command in ("accept-baseline", "drift-check"):
+            return _baseline_command(args)
         if args.command == "init-agent":
             return _init_agent(args)
         if args.command == "reset-usage":
@@ -181,6 +195,46 @@ def _reset_usage(args: argparse.Namespace) -> int:
         )
     print("usage reset")
     return 0 if logged.outcome == "allow" else 1
+
+
+def _baseline_command(args: argparse.Namespace) -> int:
+    now = _now()
+    with open_lab(Path(args.workspace), lenient_manifest=True) as lab:
+        store = lab.executor.baseline
+        live_policy = policy_sha256()
+        live_manifest = "" if lab.executor.manifest is None else lab.executor.manifest.sha256
+        print(f"policy_sha256={live_policy}")
+        print(f"manifest_sha256={live_manifest or 'none'}")
+        if args.command == "accept-baseline":
+            previous = store.read()
+            store.accept(live_policy, live_manifest)
+            what = (
+                "none"
+                if previous is None
+                else ",".join(compare(previous, live_policy, live_manifest)) or "none"
+            )
+            logged = lab.executor.record_operator_event(
+                "operator_accept_baseline",
+                f"operator accepted the baseline; replaced: {what}",
+                now,
+            )
+            print(f"baseline accepted; replaced: {what}")
+            return 0 if logged.outcome == "allow" else 1
+        recorded = store.read()
+        if recorded is None:
+            lab.executor.record_operator_event(
+                "operator_drift_check", "drift check: no baseline recorded", now
+            )
+            print("drift=unknown reason=no_baseline")
+            return 1
+        drifted = compare(recorded, live_policy, live_manifest)
+        lab.executor.record_operator_event(
+            "operator_drift_check",
+            "drift check: " + ("none" if not drifted else ",".join(drifted)),
+            now,
+        )
+        print("drift=" + ("none" if not drifted else ",".join(drifted)))
+        return 0 if not drifted else 1
 
 
 def _approve(args: argparse.Namespace, raw: object) -> int:

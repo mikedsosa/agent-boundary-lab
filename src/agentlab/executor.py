@@ -17,6 +17,7 @@ from agentlab.limits import UsageStore, cost_of
 from agentlab.manifest import Manifest
 from agentlab.outfilter import scan_egress
 from agentlab.policy import enforce_scope
+from agentlab.policysnap import BaselineStore, compare, policy_sha256
 from agentlab.revocation import Revocation, RevocationStore
 
 OUTCOMES = frozenset({"allow", "deny", "needs_approval", "error"})
@@ -42,6 +43,7 @@ class Executor:
         usage: UsageStore | None = None,
         manifest: Manifest | None = None,
         require_manifest: bool = False,
+        baseline: BaselineStore | None = None,
     ) -> None:
         self.sandbox = sandbox
         self.audit = audit
@@ -51,6 +53,7 @@ class Executor:
         self.usage = usage
         self.manifest = manifest
         self.require_manifest = require_manifest
+        self.baseline = baseline
         self._not_before = 0
 
     def close(self) -> None:
@@ -79,6 +82,7 @@ class Executor:
             self._check_revocation()
             if self.manifest is None and self.require_manifest:
                 raise BoundaryDenied("no_manifest", "no valid agent manifest is installed")
+            self._check_drift()
             if self.usage is not None:
                 self.usage.charge(now, cost_of(raw))
             if approval_token is not None and type(approval_token) is not str:
@@ -127,6 +131,20 @@ class Executor:
     def record_operator_event(self, reason: str, detail: str, now: int) -> Result:
         """Write an operator action (stop, reinstate, ...) into the same audit chain."""
         return self._commit("allow", reason, detail, None, None, now)
+
+    def _check_drift(self) -> None:
+        """If a baseline is recorded, deny while the live policy or manifest differs from it."""
+        if self.baseline is None:
+            return
+        recorded = self.baseline.read()
+        if recorded is None:
+            return
+        current_manifest = "" if self.manifest is None else self.manifest.sha256
+        drifted = compare(recorded, policy_sha256(), current_manifest)
+        if drifted:
+            raise BoundaryDenied(
+                f"{drifted[0]}_drift", "live " + " and ".join(drifted) + " differ from the baseline"
+            )
 
     def _check_revocation(self) -> None:
         """Read the operator stop state before every action. Unreadable means stopped."""

@@ -26,6 +26,8 @@ from agentlab.limits import STATE_NAME as USAGE_NAME
 from agentlab.limits import Limits, UsageStore
 from agentlab.manifest import STATE_NAME as MANIFEST_NAME
 from agentlab.manifest import load_manifest
+from agentlab.policysnap import STATE_NAME as BASELINE_NAME
+from agentlab.policysnap import BaselineStore
 from agentlab.revocation import STATE_NAME as REVOCATION_NAME
 from agentlab.revocation import RevocationStore
 
@@ -136,6 +138,7 @@ def open_lab(
         usage=None if limits is None else UsageStore(operator / USAGE_NAME, limits),
         manifest=manifest,
         require_manifest=require_manifest,
+        baseline=BaselineStore(operator / BASELINE_NAME),
     )
     return Lab(base, executor, key)
 

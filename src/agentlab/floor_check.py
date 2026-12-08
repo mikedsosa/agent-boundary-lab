@@ -58,7 +58,7 @@ COVERAGE = {
     "AGF-08": "Partial",
     "AGF-09": "Demonstrated",
     "AGF-10": "Partial",
-    "AGF-11": "Not yet",
+    "AGF-11": "Partial",
     "AGF-12": "Not yet",
     "AGF-13": "Partial",
     "AGF-14": "Partial",
@@ -66,7 +66,6 @@ COVERAGE = {
 
 CHECKLIST_ONLY = {
     "AGF-03": "no downstream credentials, per-agent identity or rotation in the lab",
-    "AGF-11": "no change record or policy version beyond the manifest hash",
     "AGF-12": "no incident-response procedure for a deployed agent",
 }
 
@@ -340,6 +339,78 @@ def check_agf10(root: Path) -> list[Check]:
     ]
 
 
+def check_agf11(root: Path) -> list[Check]:
+    from agentlab import paths
+    from agentlab.policysnap import policy_sha256
+
+    checks: list[Check] = []
+    plain = _fresh(root, "agf11-none")
+    with open_lab(plain) as lab:
+        checks.append(
+            (
+                "without a recorded baseline actions are unchanged",
+                _outcome(lab, read(), NOW) == ("allow", "ok"),
+            )
+        )
+    checks.append(
+        (
+            "the policy snapshot hash is stable across calls",
+            policy_sha256() == policy_sha256()
+            and bool(re.fullmatch(r"[0-9a-f]{64}", policy_sha256())),
+        )
+    )
+
+    base = _fresh(root, "agf11-policy")
+    with open_lab(base) as lab:
+        lab.executor.baseline.accept(policy_sha256(), "")
+        checks.append(
+            (
+                "with the baseline recorded, actions run",
+                _outcome(lab, read(), NOW) == ("allow", "ok"),
+            )
+        )
+    original = paths.MAX_BYTES
+    try:
+        paths.MAX_BYTES = original + 1
+        with open_lab(base) as lab:
+            drifted = _outcome(lab, read(), NOW + 1)
+    finally:
+        paths.MAX_BYTES = original
+    checks.append(
+        ("a changed policy constant is denied as policy_drift", drifted == ("deny", "policy_drift"))
+    )
+    with open_lab(base) as lab:
+        restored = _outcome(lab, read(), NOW + 2)
+    checks.append(("restoring the constant allows actions again", restored == ("allow", "ok")))
+
+    other = _fresh(root, "agf11-manifest")
+    install_manifest(other / "operator" / "agent.json", EXAMPLE_MANIFEST)
+    with open_lab(other) as lab:
+        recorded = "" if lab.executor.manifest is None else lab.executor.manifest.sha256
+        lab.executor.baseline.accept(policy_sha256(), recorded)
+    changed = dict(EXAMPLE_MANIFEST, version="0.0.2")
+    install_manifest(other / "operator" / "agent.json", changed, replace=True)
+    with open_lab(other) as lab:
+        manifest_drift = _outcome(lab, read(), NOW)
+    checks.append(
+        (
+            "a manifest replaced without being accepted is denied as manifest_drift",
+            manifest_drift == ("deny", "manifest_drift"),
+        )
+    )
+    with open_lab(other) as lab:
+        current = "" if lab.executor.manifest is None else lab.executor.manifest.sha256
+        lab.executor.baseline.accept(policy_sha256(), current)
+        accepted = _outcome(lab, read(), NOW + 1)
+    checks.append(
+        (
+            "accepting the changed manifest as the baseline allows actions again",
+            accepted == ("allow", "ok"),
+        )
+    )
+    return checks
+
+
 def check_agf13(root: Path) -> list[Check]:
     text, code = run_all(root / "agf13")
     return [
@@ -378,6 +449,7 @@ CHECKS: dict[str, Callable[[Path], list[Check]]] = {
     "AGF-08": check_agf08,
     "AGF-09": check_agf09,
     "AGF-10": check_agf10,
+    "AGF-11": check_agf11,
     "AGF-13": check_agf13,
     "AGF-14": check_agf14,
 }
