@@ -14,7 +14,6 @@ from agentlab.errors import BoundaryDenied
 from agentlab.planner import summary_write
 from agentlab.policy import vet
 from agentlab.revocation import RevocationStore
-from agentlab.workspace import open_lab
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = 1_700_000_000

@@ -9,6 +9,7 @@ from agentlab.approval import issue_token
 from agentlab.audit import verify
 from agentlab.demo_runner import run_demo
 from agentlab.errors import BoundaryDenied
+from agentlab.floor_check import run_floor_check
 from agentlab.manifest import STATE_NAME as MANIFEST_NAME
 from agentlab.manifest import install_manifest
 from agentlab.policy import vet
@@ -27,6 +28,11 @@ def main(argv: list[str] | None = None) -> int:
 
     scen = sub.add_parser("scenarios", help="run the scripted injection scenarios")
     scen.add_argument("--workspace", default="var/scenarios")
+
+    floor = sub.add_parser(
+        "floor-check", help="run the per-control checks and print what each showed"
+    )
+    floor.add_argument("--workspace", default="var/floor-check")
 
     approve = sub.add_parser("approve", help="issue an approval token for one write")
     approve.add_argument("--workspace", required=True)
@@ -75,6 +81,10 @@ def main(argv: list[str] | None = None) -> int:
             return code
         if args.command == "scenarios":
             text, code = run_all(Path(args.workspace))
+            sys.stdout.write(text)
+            return code
+        if args.command == "floor-check":
+            text, code = run_floor_check(Path(args.workspace))
             sys.stdout.write(text)
             return code
         if args.command == "verify-audit":

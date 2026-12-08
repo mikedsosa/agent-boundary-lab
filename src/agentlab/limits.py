@@ -189,5 +189,3 @@ def _empty() -> dict:
 
 def _unreadable(detail: str) -> BoundaryDenied:
     return BoundaryDenied("usage_unreadable", detail)
-
-
