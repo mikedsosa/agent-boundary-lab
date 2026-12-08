@@ -91,7 +91,7 @@ PYTHONPATH=src python3 -m agentlab export-tip --workspace var/demo --out /path/o
 PYTHONPATH=src python3 -m agentlab check-anchor --workspace var/demo --anchor /path/outside/anchor.json
 ```
 
-`drift-check` prints `drift=none`, or names what changed (`policy`, `manifest`). If it names something, find out who changed it before you run `accept-baseline`, because accepting records the change as allowed. Keep the exported tip somewhere the agent's user cannot write; the file has no signature. For suspected misuse, follow `docs/AGENT-MISUSE-RUNBOOK.md`.
+`drift-check` prints `drift=none`, or names what changed (`policy`, `manifest`). If it names something, find out who changed it before you run `accept-baseline`, because accepting records the change as allowed. Keep the exported tip somewhere the agent's user cannot write; the file has no signature. Run `check-anchor` before `export-tip`; exporting after a rewrite anchors the rewritten log. For suspected misuse, follow `docs/AGENT-MISUSE-RUNBOOK.md`.
 
 ## Key and tokens
 

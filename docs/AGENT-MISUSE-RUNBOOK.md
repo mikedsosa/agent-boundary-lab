@@ -47,15 +47,16 @@ PYTHONPATH=src python3 -m agentlab revoke --workspace var/demo --reason "suspect
 
 ## 3. Preserve evidence
 
-Copy the audit log and its tip file before anything else touches them, then verify the copy:
+Copy the audit log and its tip file before anything else touches them, then verify the chain in the workspace (the CLI checks a workspace, not a loose copy; the test verifies the copy with the library):
 
 ```bash
 mkdir -p evidence
 cp var/demo/audit/audit.jsonl var/demo/audit/audit.jsonl.tip evidence/
+PYTHONPATH=src python3 -m agentlab export-tip --workspace var/demo --out evidence/anchor.json
 PYTHONPATH=src python3 -m agentlab verify-audit --workspace var/demo
 ```
 
-The chain detects an edit that does not rebuild both the log and the tip. Replacing both together still verifies, and there is no external witness, so note where the copy was taken from and who took it. Do not edit the original.
+The chain detects an edit that does not rebuild both the log and the tip. Replacing both together still verifies, and `export-tip` keeps an unsigned local anchor, so note where the copy was taken from and who took it. Do not edit the original.
 
 ## 4. Investigate
 
