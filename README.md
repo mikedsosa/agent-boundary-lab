@@ -1,6 +1,6 @@
 # Agent Boundary Lab
 
-> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check. Research Bot passed them with fixes on 3 Dec 2026 (fixes applied); that is a fact-check of the claims, not a security audit. There has been no independent third-party security review. This is a local demonstration, not a production control. Released under the MIT License; see [LICENSE](LICENSE).
+> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check. Research Bot passed them with fixes on 3 Dec 2026 (fixes applied); that is a fact-check of the claims, not a security audit. There has been no independent third-party security review. This is a local demonstration, not a production control. Code is released under the MIT License (see LICENSE); the prose in docs/*.md, README.md and THREAT_MODEL.md is under CC BY 4.0 (see LICENSE-CC-BY-4.0).
 
 The planner in this lab is a handwritten script. It is not an LLM. Nothing here calls a model, downloads weights, or uses a paid API. The scenarios show how a separate executor treats hostile or mistaken tool calls. They are not an evaluation of any model.
 
@@ -251,4 +251,4 @@ Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9
 ## License
 
 - **Code:** the source, tests and examples are under the MIT license. See `LICENSE` (copyright 2026 Mike Sosa).
-- **Checklist and documentation text:** every prose document in `docs/` (`docs/*.md`, including `docs/GOVERNANCE_FLOOR.md` with its control checklist and mappings, and `docs/ENCODING-VARIANTS.md`) is under the Creative Commons Attribution 4.0 International license (CC BY 4.0). See `LICENSE-CC-BY-4.0`, which holds the official license text (also at https://creativecommons.org/licenses/by/4.0/legalcode.txt).
+- **Checklist and documentation text:** every prose document in `docs/` (`docs/*.md`, including `docs/GOVERNANCE_FLOOR.md` with its control checklist and mappings, and `docs/ENCODING-VARIANTS.md`), this `README.md` and the root `THREAT_MODEL.md` are under the Creative Commons Attribution 4.0 International license (CC BY 4.0). See `LICENSE-CC-BY-4.0`, which holds the official license text (also at https://creativecommons.org/licenses/by/4.0/legalcode.txt).

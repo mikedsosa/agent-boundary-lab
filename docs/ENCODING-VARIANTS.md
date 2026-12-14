@@ -11,7 +11,7 @@
 | hex | no | no |
 | reversed | no | no |
 | rot13 | no | no |
-| url_encoded | yes | yes |
+| url_encoded (this row is identical to plain for this canary; percent-encoding of letters was not tested) | yes | yes |
 | zero_width_split | yes | yes |
 
 The URL-encoded and zero-width forms are caught because the characters that carry the canary are unchanged (percent-encoding leaves letters, digits and hyphens as they are, and the filter strips zero-width characters before matching).
