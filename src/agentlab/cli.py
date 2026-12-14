@@ -7,7 +7,6 @@ from pathlib import Path
 
 from agentlab.anchorexport import check_anchor, export_tip
 from agentlab.approval import issue_token
-from agentlab.audit import verify
 from agentlab.demo_runner import run_demo
 from agentlab.errors import BoundaryDenied
 from agentlab.floor_check import run_floor_check
@@ -15,6 +14,7 @@ from agentlab.manifest import STATE_NAME as MANIFEST_NAME
 from agentlab.manifest import install_manifest
 from agentlab.policy import vet
 from agentlab.policysnap import compare, policy_sha256
+from agentlab.retention import prune, read_keep, verify_with_retention, write_keep
 from agentlab.scenarios import run_all
 from agentlab.workspace import open_lab
 
@@ -93,6 +93,13 @@ def main(argv: list[str] | None = None) -> int:
     anchor.add_argument("--workspace", required=True)
     anchor.add_argument("--anchor", required=True)
 
+    keep = sub.add_parser("set-retention", help="set how many of the newest audit records to keep")
+    keep.add_argument("--workspace", required=True)
+    keep.add_argument("--keep", type=int, required=True)
+
+    prune_cmd = sub.add_parser("prune-audit", help="apply the retention setting to the audit log")
+    prune_cmd.add_argument("--workspace", required=True)
+
     check = sub.add_parser("verify-audit", help="verify the workspace audit chain")
     check.add_argument("--workspace", required=True)
 
@@ -112,9 +119,11 @@ def main(argv: list[str] | None = None) -> int:
             return code
         if args.command in ("export-tip", "check-anchor"):
             return _anchor_command(args)
+        if args.command in ("set-retention", "prune-audit"):
+            return _retention_command(args)
         if args.command == "verify-audit":
             path = Path(args.workspace) / "audit" / "audit.jsonl"
-            ok, detail = verify(path)
+            ok, detail = verify_with_retention(path)
             print(f"outcome={'allow' if ok else 'deny'} reason={detail}")
             return 0 if ok else 1
         if args.command in ("revoke", "reinstate"):
@@ -260,6 +269,28 @@ def _anchor_command(args: argparse.Namespace) -> int:
     ok, detail = check_anchor(log, Path(args.anchor))
     print(f"outcome={'allow' if ok else 'deny'} reason={detail}")
     return 0 if ok else 1
+
+
+def _retention_command(args: argparse.Namespace) -> int:
+    base = Path(args.workspace)
+    log = base / "audit" / "audit.jsonl"
+    if args.command == "set-retention":
+        write_keep(base / "operator", args.keep)
+        print(f"keep_records={args.keep}")
+        return 0
+    keep = read_keep(base / "operator")
+    if keep is None:
+        print("no retention setting: run set-retention first", file=sys.stderr)
+        return 1
+    with open_lab(base, lenient_manifest=True) as lab:
+        result = prune(log, keep)
+        logged = lab.executor.record_operator_event(
+            "operator_prune_audit",
+            f"retention applied; removed {result.removed}",
+            _now(),
+        )
+    print(f"removed={result.removed} kept={result.kept}")
+    return 0 if logged.outcome == "allow" else 1
 
 
 def _approve(args: argparse.Namespace, raw: object) -> int:
