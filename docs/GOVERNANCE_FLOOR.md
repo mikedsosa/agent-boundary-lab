@@ -329,4 +329,4 @@ The "Lab today" column cites files in this repository at commit `2a1fc30` (local
 
 ## License
 
-The text of this document, including the control checklist and its mappings, is licensed under the Creative Commons Attribution 4.0 International license (CC BY 4.0). The license text is in `LICENSE-CC-BY-4.0` at the repository root, and the official text is at https://creativecommons.org/licenses/by/4.0/legalcode.txt. The code in this repository is under the MIT license (`LICENSE`).
+The text of this document, including the control checklist and its mappings, and the other prose documents in `docs/` (`docs/*.md`), are licensed under the Creative Commons Attribution 4.0 International license (CC BY 4.0). The license text is in `LICENSE-CC-BY-4.0` at the repository root, and the official text is at https://creativecommons.org/licenses/by/4.0/legalcode.txt. The code in this repository is under the MIT license (`LICENSE`).
