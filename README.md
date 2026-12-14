@@ -131,6 +131,8 @@ Re-measured on the `governance-floor-m2` branch at commit 65060bd (Python 3.13.5
 
 Re-measured on the `governance-floor-m2` branch at commit 416f2d8 (Python 3.13.5): `pytest -q` printed `233 passed` and `pytest --collect-only -q` collected 233 tests, which is 143 more than the 90 above. `ruff check .` and `ruff format --check .` (ruff 0.17.6, throwaway virtual environment outside this repository) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=12 pass=12 fail=0 checklist-only=2`. `checked=12` counts controls with scripted floor-check assertions; the 2 without them (AGF-03, AGF-12) are `checklist-only=2`; together they are all 14. A pass on a Partial control means its scripted assertions pass, not that the requirement is mostly met. Labels in the governance doc: 4 Demonstrated, 9 Partial, 1 Not yet. `agentlab demo` still printed the same audit tip as the demo transcript below.
 
+Re-measured on the `governance-floor-m2` branch at commit 2a1fc30 (Python 3.13.5): `pytest -q` printed `344 passed` and `pytest --collect-only -q` collected 344 tests, which is 254 more than the 90 above. `ruff check .` and `ruff format --check .` (ruff 0.17.6, throwaway virtual environment outside this repository) reported no findings. `agentlab floor-check` exited 0 and printed `summary: checked=13 pass=13 fail=0 checklist-only=1`. `checked=13` counts controls with scripted floor-check assertions; the 1 without them (AGF-12) is `checklist-only=1`; together they are all 14. A pass on a Partial control means its scripted assertions pass, not that the requirement is mostly met. Labels in the governance doc: 4 Demonstrated, 10 Partial, 0 Not yet. `agentlab demo` still printed the same audit tip as the demo transcript below. License note: `docs/ENCODING-VARIANTS.md` is a results table for the tests and is under the MIT license.
+
 Scenario run (`agentlab scenarios`):
 
 ```text
@@ -248,5 +250,5 @@ Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9
 
 ## License
 
-- **Code:** the source, tests and examples are under the MIT license. See `LICENSE` (copyright 2026 Mike Sosa).
+- **Code:** the source, tests, examples and `docs/ENCODING-VARIANTS.md` are under the MIT license. See `LICENSE` (copyright 2026 Mike Sosa).
 - **Checklist text:** `docs/GOVERNANCE_FLOOR.md`, including the control checklist and its mappings, is under the Creative Commons Attribution 4.0 International license (CC BY 4.0). See `LICENSE-CC-BY-4.0`, which holds the official license text (also at https://creativecommons.org/licenses/by/4.0/legalcode.txt).

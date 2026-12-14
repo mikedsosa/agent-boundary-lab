@@ -325,7 +325,7 @@ All accessed 6 Dec 2026. Text was fetched and read; nothing was taken from memor
 
 Entries LLM05, LLM07 and LLM09 were fetched (the files exist at the same path) but not used for any mapping above.
 
-The "Lab today" column cites files in this repository at commit `416f2d8` (local branch `governance-floor-m2`, built on `private/scenarios-2026-12-03`). "Lab-tested" means a test or scenario in that tree exercises at least part of the control; "Checklist only" means none does. "Demonstrated", "Partial" and "Not yet" describe how much of the requirement that coverage reaches. The test suite was run on this tree after the M2 changes and its result is recorded in the README; test names in the column are cited from the test files.
+The "Lab today" column cites files in this repository at commit `2a1fc30` (local branch `governance-floor-m2`, built on `private/scenarios-2026-12-03`). "Lab-tested" means a test or scenario in that tree exercises at least part of the control; "Checklist only" means none does. "Demonstrated", "Partial" and "Not yet" describe how much of the requirement that coverage reaches. The test suite was run on this tree after the M2 changes and its result is recorded in the README; test names in the column are cited from the test files.
 
 ## License
 
