@@ -91,6 +91,8 @@ Three operator-side controls sit in front of the checks above. They are off for 
 
 `agentlab floor-check` runs scripted checks for these and for the earlier controls in fresh workspaces with a fixed clock, prints each check's result, and exits non-zero if any fails. A pass is the boundary's outcome for a scripted input. It is not a compliance result.
 
+In `docs/GOVERNANCE_FLOOR.md`, AGF-09 (kill switch and revocation) is labeled Demonstrated. Mike confirmed that label on Dec 14, 2026.
+
 ## Setup
 
 CPython 3.11 or newer on Linux. The runtime dependency set is empty. pytest and ruff are development tools.
@@ -243,3 +245,8 @@ Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9
 - One manifest per workspace: there is no inventory across agents, and the lab cannot verify that the named owner exists or acknowledged the role.
 - Drift enforcement starts only after `agentlab accept-baseline`. A change made before any baseline is recorded is not detected. The baseline is a file in `operator/` that the same OS user can edit, so accepting a change is not a reviewed change record.
 - The exported audit tip (`export-tip`) is an external witness only if it is kept where the agent's OS user cannot write it. It is unsigned.
+
+## License
+
+- **Code:** the source, tests and examples are under the MIT license. See `LICENSE` (copyright 2026 Mike Sosa).
+- **Checklist text:** `docs/GOVERNANCE_FLOOR.md`, including the control checklist and its mappings, is under the Creative Commons Attribution 4.0 International license (CC BY 4.0). See `LICENSE-CC-BY-4.0`, which holds the official license text (also at https://creativecommons.org/licenses/by/4.0/legalcode.txt).
