@@ -17,6 +17,7 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from agentlab.agentkey import derive_agent_key, store_agent_key
 from agentlab.approval import NonceStore, load_key
 from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
@@ -129,18 +130,22 @@ def open_lab(
         if limits is not None:
             raise BoundaryDenied("layout", "limits come from the manifest when one is installed")
         limits = manifest.limits
+    signing_key = key
+    if manifest is not None:
+        signing_key = derive_agent_key(key, manifest.agent_id)
+        store_agent_key(operator, manifest.agent_id, signing_key)
     executor = Executor(
         Sandbox(sandbox),
         AuditLog(audit_path),
         NonceStore(operator / "nonces.txt"),
-        key,
+        signing_key,
         revocation=RevocationStore(operator / REVOCATION_NAME),
         usage=None if limits is None else UsageStore(operator / USAGE_NAME, limits),
         manifest=manifest,
         require_manifest=require_manifest,
         baseline=BaselineStore(operator / BASELINE_NAME),
     )
-    return Lab(base, executor, key)
+    return Lab(base, executor, signing_key)
 
 
 def _inside(parent: Path, child: Path) -> bool:

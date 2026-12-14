@@ -12,7 +12,7 @@ The controls are grouped into five families. A short cross-cutting section after
 
 | Family | Controls | Lab-tested | Checklist only |
 | --- | --- | --- | --- |
-| 1. Least privilege on tools and data | AGF-02, AGF-03, AGF-04 | AGF-02 (Demonstrated), AGF-04 (Demonstrated) | AGF-03 (Not yet) |
+| 1. Least privilege on tools and data | AGF-02, AGF-03, AGF-04 | AGF-02 (Demonstrated), AGF-03 (Partial), AGF-04 (Demonstrated) | none |
 | 2. Human approval for high-impact actions | AGF-05, AGF-10 | AGF-05 (Demonstrated), AGF-10 (Partial) | none |
 | 3. Untrusted content is data, not instructions | AGF-06, AGF-07 | AGF-06 (Partial), AGF-07 (Partial) | none |
 | 4. Log what it read and what it did | AGF-08, AGF-14 | AGF-08 (Partial), AGF-14 (Partial) | none |
@@ -68,7 +68,7 @@ These mappings are my own reading of the OWASP and NIST texts. OWASP and NIST ha
 | Section | ID | Control | OWASP LLM 2026 | NIST AI RMF 1.0 function | Lab-tested or checklist | Coverage |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. Least privilege on tools and data | AGF-02 | Scoped tool inventory (minimum tools, strict schemas) | LLM03 | Map | Lab-tested | Demonstrated |
-| 1 | AGF-03 | Least-privilege credentials, held outside the model | LLM03, LLM01, LLM08, LLM02 | Govern, Map | Checklist only | Not yet |
+| 1 | AGF-03 | Least-privilege credentials, held outside the model | LLM03, LLM01, LLM08, LLM02 | Govern, Map | Lab-tested | Partial |
 | 1 | AGF-04 | Authorization enforced outside the model | LLM03, LLM01, LLM08, LLM10 | Govern, Measure | Lab-tested | Demonstrated |
 | 2. Human approval for high-impact actions | AGF-05 | Human approval bound to the exact action | LLM03, LLM01 | Govern, Map | Lab-tested | Demonstrated |
 | 2 | AGF-10 | Rate, step and spend limits | LLM06, LLM03 | Manage | Lab-tested | Partial |
@@ -110,7 +110,7 @@ Nothing standing. Scope is enforced by code, not by the prompt.
 - **OWASP Top 10 for Agentic Applications 2026:** ASI03 #1 (Enforce Task-Scoped, Time-Bound Permissions: short-lived, narrowly scoped tokens per task, using per-agent identities).
 - **NIST AI RMF 1.0:** GOVERN 1.4 (the risk management process and its outcomes are established through transparent policies, procedures, and other controls); MAP 4.2 (internal risk controls for components of the AI system are identified and documented), loose fit. The AI RMF has no access-control subcategory, so both fits are loose.
 - **NIST AI 600-1:** Risk category Information Security. MS-2.7-001 (assess likelihood and magnitude of security threats including autonomous agents).
-- **Lab today: Checklist only. Coverage: Not yet.** The tests that touch credentials cover where the approval key lives and its file mode (`src/agentlab/approval.py` `load_key`; `tests/test_boundary.py::test_loose_or_symlinked_key_is_refused`, `::test_control_paths_are_not_tool_targets`). They do not test a tool credential. The lab has no downstream credentials, no per-agent or per-user identity and no secret rotation, and the same OS user can read the key (README, Limitations). Tools do get separate read and write roots (`paths.py`).
+- **Lab today: Lab-tested. Coverage: Partial.** Added: `src/agentlab/agentkey.py` derives an approval signing key for each agent id from the workspace master key (HMAC-SHA256 over a fixed context and the agent id) and stores it in `operator/agent-keys/<agent_id>.key` (mode 0600). When a manifest is installed, approvals are signed and checked with the derived key, so an approval signed with the master key is refused, and an approval issued for one agent id is refused by a workspace with another agent id even when both share the master key. Changing the manifest's agent id makes approvals issued to the old id fail. The agent cannot read or replace the key files through a tool, and key material is not written to the audit log. Tests: `tests/test_agentkey.py`. The earlier tests that touch credentials cover where the approval key lives and its file mode (`src/agentlab/approval.py` `load_key`; `tests/test_boundary.py::test_loose_or_symlinked_key_is_refused`, `::test_control_paths_are_not_tool_targets`). They do not test a tool credential. The lab has no downstream credentials, no per-agent or per-user identity and no secret rotation, and the same OS user can read the key (README, Limitations). Tools do get separate read and write roots (`paths.py`). Gaps for the added work: this scopes one lab credential, the approval signing key; the lab has no downstream services, so there are no per-tool credentials, no per-user identity and no rotation schedule, and the same OS user that runs the lab can read every key file.
 
 ### AGF-04 Authorization enforced outside the model
 
@@ -275,7 +275,7 @@ The M2 goal is a lab command that exercises each control and prints evidence. Ro
 | 4 | AGF-11 | No change record | Done in the lab: policy snapshot hash, recorded baseline, drift check, and denial of drift once a baseline is recorded; pinned-hash test and drift tests | A change record with who approved a change and when; prompts, model versions and third-party packages; tamper resistance of the baseline |
 | 5 | AGF-12 | No agent incident procedure | Done as documents: agent misuse runbook and one tabletop scenario, with tests that run their commands and sequence | A drill with people, a drill record, an after-action review, alerting, who is called outside the lab |
 | 6 | AGF-08 | No external anchor | Done in the lab: agent id and manifest hash are in events; tip and record count can be exported outside the workspace and compared later; tests | Keeping the exported copy out of the agent's reach is operational; the anchor is unsigned; authenticated actor |
-| 7 | AGF-03 | No per-agent credential scoping | Open: show per-agent scoped approval keys or scopes tied to the agent id | All of it |
+| 7 | AGF-03 | No per-agent credential scoping | Done in the lab: approval signing key derived per agent id from the master key; approvals for one agent refused by another; tests | Per-tool credentials, per-user identity, rotation, and keys the same OS user cannot read |
 | 8 | AGF-06, AGF-13 | Static scenarios only; encoding gap (sc14) | Open: add encoding and splitting variants as documented known gaps; state plainly that adaptive testing is out of scope for the lab | All of it |
 | 9 | AGF-07 | Pattern filter only | Open: keep as documented limit; add a test that proves no outbound path exists | All of it |
 | 10 | AGF-14 | No retention path | Open: audit retention setting and a redaction test; document the rest as organizational | All of it |

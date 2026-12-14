@@ -11,6 +11,7 @@ tests/test_floor_check.py fails if the two drift apart.
 """
 
 import json
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -51,7 +52,7 @@ TITLES = {
 COVERAGE = {
     "AGF-01": "Partial",
     "AGF-02": "Demonstrated",
-    "AGF-03": "Not yet",
+    "AGF-03": "Partial",
     "AGF-04": "Demonstrated",
     "AGF-05": "Demonstrated",
     "AGF-06": "Partial",
@@ -66,7 +67,6 @@ COVERAGE = {
 }
 
 CHECKLIST_ONLY = {
-    "AGF-03": "no downstream credentials, per-agent identity or rotation in the lab",
     "AGF-12": "documents only (runbook and tabletop, in tests/test_incident_docs.py)",
 }
 
@@ -169,6 +169,52 @@ def check_agf02(root: Path) -> list[Check]:
                 not (base / "sandbox" / "notes" / "new.txt").exists(),
             ),
         ]
+
+
+def check_agf03(root: Path) -> list[Check]:
+    from agentlab.agentkey import agent_key_path, derive_agent_key
+    from agentlab.manifest import install_manifest
+
+    def build(name: str, agent_id: str | None) -> Path:
+        base = _fresh(root, name)
+        (base / "operator" / "approval.key").write_bytes(bytes(range(32)))
+        os.chmod(base / "operator" / "approval.key", 0o600)
+        if agent_id is not None:
+            install_manifest(
+                base / "operator" / "agent.json", dict(EXAMPLE_MANIFEST, agent_id=agent_id)
+            )
+        return base
+
+    one = build("agf03-one", "floor-agent-one")
+    two = build("agf03-two", "floor-agent-two")
+    action = vet(write())
+    with open_lab(one) as lab_one:
+        derived_ok = lab_one.key == derive_agent_key(bytes(range(32)), "floor-agent-one")
+        stored = agent_key_path(one / "operator", "floor-agent-one")
+        stored_ok = stored.read_bytes() == lab_one.key and (stored.stat().st_mode & 0o077) == 0
+        token_one = issue_token(lab_one.key, action, now=NOW, ttl=300)
+        master_token = issue_token(bytes(range(32)), action, now=NOW, ttl=300)
+        master_refused = _outcome(lab_one, write(), NOW + 1, master_token)
+        own = _outcome(lab_one, write(), NOW + 2, token_one)
+        tool_read = _outcome(
+            lab_one,
+            {"capability": "read_file", "args": {"path": "../operator/approval.key"}},
+            NOW + 3,
+        )
+    with open_lab(two) as lab_two:
+        crossed = _outcome(lab_two, write(), NOW + 1, token_one)
+        crossed_file = list((two / "sandbox" / "out").iterdir())
+    return [
+        ("the signing key is derived from the master key for this agent id", derived_ok),
+        ("the derived key is stored privately for this agent", stored_ok),
+        ("an approval signed with the master key is refused", master_refused[0] == "deny"),
+        (
+            "an approval for one agent is refused by another agent",
+            crossed == ("deny", "approval_bad_signature") and crossed_file == [],
+        ),
+        ("the approval works for the agent it was issued to", own == ("allow", "ok")),
+        ("the agent cannot read the approval key through a tool", tool_read[0] == "deny"),
+    ]
 
 
 def check_agf04(root: Path) -> list[Check]:
@@ -489,6 +535,7 @@ def check_agf14(root: Path) -> list[Check]:
 CHECKS: dict[str, Callable[[Path], list[Check]]] = {
     "AGF-01": check_agf01,
     "AGF-02": check_agf02,
+    "AGF-03": check_agf03,
     "AGF-04": check_agf04,
     "AGF-05": check_agf05,
     "AGF-06": check_agf06,
