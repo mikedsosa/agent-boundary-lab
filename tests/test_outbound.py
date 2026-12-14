@@ -27,6 +27,7 @@ ALLOWED_MODULES = frozenset(
         "__future__",
         "argparse",
         "base64",
+        "codecs",
         "collections.abc",
         "dataclasses",
         "errno",

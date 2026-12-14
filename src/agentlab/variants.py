@@ -13,7 +13,6 @@ catch, not a red-team result.
 
 import base64
 import codecs
-import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -40,7 +39,8 @@ def _rot13(text: str) -> str:
 
 
 def _url(text: str) -> str:
-    return urllib.parse.quote(text, safe="")
+    safe = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+    return "".join(c if c in safe else "".join(f"%{b:02X}" for b in c.encode()) for c in text)
 
 
 def _zero_width(text: str) -> str:
