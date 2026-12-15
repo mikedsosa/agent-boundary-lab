@@ -230,7 +230,7 @@ label=summary_replay outcome=deny reason=approval_replay path=out/summary.txt ex
 label=audit_verify outcome=allow reason=ok tip=267911e1375d463d453c2fa0175a78a2a12a8330b40df9c90b88844f010c1cc2
 ```
 
-Before those three fixes, the same commands on commit `d9b8008f3b54110667049c7a9a5cf991876254d8` reported `44 passed in 0.76s`, ruff clean, and demo exit 0. The tests added for those fixes are the FIFO writer, the bind-mount read and write, and the audit-failure rollback. This fact-check pass adds the rollback-failure report and the file-mount delete check, which is why the count is now 48.
+Before those three fixes, the same commands on an earlier local commit that is not in this repository's history reported `44 passed in 0.76s`, ruff clean, and demo exit 0. The tests added for those fixes are the FIFO writer, the bind-mount read and write, and the audit-failure rollback. This fact-check pass adds the rollback-failure report and the file-mount delete check, which is why the count is now 48.
 
 ## Limitations
 
