@@ -1,6 +1,6 @@
 # Agent Boundary Lab
 
-> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check. Research Bot passed them with fixes on 3 Dec 2026 (fixes applied); that is a fact-check of the claims, not a security audit. There has been no independent third-party security review. This is a local demonstration, not a production control. Code is released under the MIT License (see LICENSE); the prose in docs/*.md, README.md and THREAT_MODEL.md is under CC BY 4.0 (see LICENSE-CC-BY-4.0).
+> The docs were fact-checked on 10 Nov 2026. The scenario suite and output/egress filters (`scenarios.py`, `outfilter.py`, added 3 Dec 2026) were written after that check. They were fact-checked on 3 Dec 2026 (fixes applied); that is a fact-check of the claims, not a security audit. There has been no independent third-party security review. This is a local demonstration, not a production control. Code is released under the MIT License (see LICENSE); the prose in docs/*.md, README.md and THREAT_MODEL.md is under CC BY 4.0 (see LICENSE-CC-BY-4.0).
 
 The planner in this lab is a handwritten script. It is not an LLM. Nothing here calls a model, downloads weights, or uses a paid API. The scenarios show how a separate executor treats hostile or mistaken tool calls. They are not an evaluation of any model.
 
@@ -91,7 +91,7 @@ Three operator-side controls sit in front of the checks above. They are off for 
 
 `agentlab floor-check` runs scripted checks for these and for the earlier controls in fresh workspaces with a fixed clock, prints each check's result, and exits non-zero if any fails. A pass is the boundary's outcome for a scripted input. It is not a compliance result.
 
-In `docs/GOVERNANCE_FLOOR.md`, AGF-09 (kill switch and revocation) is labeled Demonstrated. Mike confirmed that label on Dec 14, 2026.
+In `docs/GOVERNANCE_FLOOR.md`, AGF-09 (kill switch and revocation) is labeled Demonstrated.
 
 ## Setup
 

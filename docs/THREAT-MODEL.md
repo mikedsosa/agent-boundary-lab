@@ -187,7 +187,7 @@ On `17ee3a8`, the stderr bytes contained a raw carriage return and `ESC[2K`. On 
 
 ## 10. Scripted injection scenarios (added 3 Dec 2026)
 
-`src/agentlab/scenarios.py` replays 15 attacks through a mock agent that obeys every `TOOL: {json}` line in a file it reads (see README, "Injection scenarios"). This section was written after the 17 Nov fact-check. Research Bot passed it with fixes on 3 Dec 2026 (fixes applied). That is a fact-check of the claims, not a security audit.
+`src/agentlab/scenarios.py` replays 15 attacks through a mock agent that obeys every `TOOL: {json}` line in a file it reads (see README, "Injection scenarios"). This section was written after the 17 Nov fact-check. It was fact-checked on 3 Dec 2026 (fixes applied). That is a fact-check of the claims, not a security audit.
 
 | Case | STRIDE row it exercises | Result (boundary alone) | Strength |
 | --- | --- | --- | --- |

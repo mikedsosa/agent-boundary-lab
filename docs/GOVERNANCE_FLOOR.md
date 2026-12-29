@@ -1,6 +1,6 @@
 # Agent Governance Floor (milestone 2 draft)
 
-> **Status: M2 draft on a local branch. Private draft, not published.** Research Bot passed the M1 text at commit d0a3af0. Research Bot reviewed the M2 changes at commit 4052670 and returned a narrow FAIL (four required fixes); it found all status labels supported. The required fixes and the optional wording items from that review are applied in this revision. Research Bot then rechecked commit 5b2d007 and verified those fixes; the one README sentence that still failed (F1) and the optional parenthesis cleanup were fixed after that, and Research Bot rechecked commit 0e0212e and passed it. The later changes (AGF-11 drift check, AGF-12 runbook and tabletop, AGF-08 tip export, at commit aa3d995) and the doc fixes from that review were rechecked at commit f079f43, and Research Bot passed them. Mike confirmed the AGF-09 label Demonstrated on Dec 14, 2026. This is my own governance framing of a minimum control set for teams that let an AI agent take actions. It is not a compliance standard, not an audit program, and not a claim that any organization or any version of this lab meets NIST or OWASP guidance. The mappings are my reading of the cited texts. Anything I could not verify is marked `TODO-verify`. A public release of this document, or of lab v1.0, needs Mike's own yes.
+> **Draft (milestone 2).** This is my own governance framing of a minimum control set for teams that let an AI agent take actions. It is not a compliance standard, not an audit program, and not a claim that any organization or any version of this lab meets NIST or OWASP guidance. The mappings are my reading of the cited texts. Anything I could not verify is marked `TODO-verify`. There has been no independent third-party security review.
 
 ## For security leaders
 
@@ -84,7 +84,7 @@ These mappings are my own reading of the OWASP and NIST texts. OWASP and NIST ha
 
 ## Controls
 
-There are exactly five families. Their names are fixed unless Mike changes them.
+There are exactly five families.
 
 ### Family 1. Least privilege on tools and data
 
@@ -279,7 +279,6 @@ The M2 goal is a lab command that exercises each control and prints evidence. Ro
 | 8 | AGF-06, AGF-13 | Static scenarios only; encoding gap (sc14) | Done as documented known gaps: fixed encoding and splitting variants with pinned results; adaptive testing stated as out of scope | Adaptive attackers, a model, independent review |
 | 9 | AGF-07 | Pattern filter only | Done in the lab: import allowlist, no process or socket calls, and runtime traps over the demo, scenarios, control check and CLI; tests | The known base64 bypass (sc14); coverage is this library on this Python only |
 | 10 | AGF-14 | No retention path | Done in the lab: retention setting, prune with a checkpoint that keeps the chain verifiable, and redaction tests; document the rest as organizational | Automatic pruning, copies and backups, retention for prompts, outputs and memory, data classification |
-| Doc | All | Judgment mappings and open TODO items | Recheck of the changed lines and the mappings before any public release | All of it |
 
 ## TODO-verify
 
@@ -292,11 +291,11 @@ Closed in this revision:
 Still open:
 
 4. Wording and numbering come from the OWASP markdown sources (S1 to S5e, S8), not the published PDF release. The PDF download page returned a form, not a document, so the match is unconfirmed. The OWASP project page shows August 3, 2026 and the repository README says August 4, 2026.
-5. Currency. NIST's AI RMF page says "The AI RMF 1.0 is being revised as part of the White House AI Action Plan" (S9, read 6 Dec 2026). I found no revised text linked from that page, so the RMF mappings here are to AI RMF 1.0 (January 2023). Re-fetch every source and recheck before any publication.
+5. Currency. On 6 Dec 2026, NIST's AI RMF page (S9) said "The AI RMF 1.0 is being revised as part of the White House AI Action Plan", and no revised text was linked from that page. Rechecked on 29 Dec 2026: the page now says that on December 9, 2026, NIST released the initial public draft of the Super Intelligence Risk Management Framework (SI RMF) 2.0, which it describes as the update to the 2023 AI RMF, and that NIST is soliciting public comments before February 8, 2027. The draft (NIST SP 2400-101.IPD, https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.2400-101.ipd.pdf) calls itself the successor to AI RMF 1.0 and is a draft for comment, not a final version. It keeps the four functions Govern, Map, Measure and Manage, and every AI RMF 1.0 subcategory ID cited in this document still appears in it, with reworded text in places. The RMF mappings here remain to AI RMF 1.0 (January 2023). The sources listed below were re-fetched on 29 Dec 2026.
 
 ## Sources
 
-All accessed 6 Dec 2026. Text was fetched and read; nothing was taken from memory.
+All accessed 6 Dec 2026 and re-fetched on 29 Dec 2026. Text was fetched and read; nothing was taken from memory.
 
 | ID | Source | URL |
 | --- | --- | --- |
@@ -321,11 +320,11 @@ All accessed 6 Dec 2026. Text was fetched and read; nothing was taken from memor
 | S8g | ASI08 Cascading Failures | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI08_CascadingFailures.md |
 | S8h | ASI09 Human-Agent Trust Exploitation | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI09_HumanAgentTrustExploitation.md |
 | S8i | ASI10 Rogue Agents | https://raw.githubusercontent.com/GenAI-Security-Project/GenAI-Agent-Security-Initiative/main/agentic-top-10/2026/final/ASI10_RogueAgents.md |
-| S9 | NIST AI Risk Management Framework page (states that AI RMF 1.0 is being revised) | https://www.nist.gov/itl/ai-risk-management-framework |
+| S9 | NIST AI Risk Management Framework page (read 6 Dec 2026, when it said AI RMF 1.0 is being revised; rechecked 29 Dec 2026, when it announced the draft SI RMF 2.0, see TODO-verify 5) | https://www.nist.gov/itl/ai-risk-management-framework |
 
 Entries LLM05, LLM07 and LLM09 were fetched (the files exist at the same path) but not used for any mapping above.
 
-The "Lab today" column cites files in this repository at commit `4910990` (local branch `governance-floor-m2`, built on `private/scenarios-2026-12-03`). "Lab-tested" means a test or scenario in that tree exercises at least part of the control; "Checklist only" means none does. "Demonstrated", "Partial" and "Not yet" describe how much of the requirement that coverage reaches. The test suite was run on this tree after the M2 changes and its result is recorded in the README; test names in the column are cited from the test files.
+The "Lab today" column cites files in this repository at commit `4910990`. "Lab-tested" means a test or scenario in that tree exercises at least part of the control; "Checklist only" means none does. "Demonstrated", "Partial" and "Not yet" describe how much of the requirement that coverage reaches. The test suite was run on this tree after the M2 changes and its result is recorded in the README; test names in the column are cited from the test files.
 
 ## License
 
