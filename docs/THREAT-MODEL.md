@@ -27,7 +27,7 @@ Not in scope: a real model or prompt, any network or shell tool (none exist), ot
 | --- | --- | --- |
 | Planner (`planner.py`) | Untrusted | Handwritten dicts that stand in for model output, including a sequence that "obeys" injected text. |
 | Fixture bytes under `sandbox/` | Untrusted | Synthetic. Includes an injection message, a fake secret-shaped token in `private/`, escape symlinks, and a hard link. |
-| Executor, policy, approval, fs walker, audit | Trusted | Python code and interpreter are assumed intact. |
+| Executor, policy, approval, fs walker, audit, `outfilter.py` (egress scan on writes) | Trusted | Python code and interpreter are assumed intact. |
 | Operator | Trusted, but fallible | Holds the key through the CLI and is expected to read the printed binding. |
 | Other processes as the same OS user | Out of scope | Can read and write everything the lab can. Stated, not mitigated. |
 
@@ -52,6 +52,7 @@ flowchart LR
     exec["Executor.execute"]
     parse["parse_action<br/>exact fields, path syntax"]
     scope["enforce_scope<br/>read: inbox|notes<br/>list: +out<br/>write: out/name"]
+    egress["scan_egress<br/>secret-shaped write content<br/>(outfilter.py)"]
     appr["authorize<br/>HMAC, digest, iat/exp, nonce"]
     walk["Sandbox walk<br/>dir fd, O_NOFOLLOW,<br/>mnt_id, nlink"]
     audit["AuditLog.append<br/>hash chain + tip"]
@@ -71,11 +72,13 @@ flowchart LR
   planner -- "TB1: proposal" --> exec
   exec --> parse --> scope
   scope -- "read / list" --> walk
-  scope -- "write, no token" --> audit
+  scope -- "write" --> egress
+  egress -- "write, no token" --> audit
+  egress -- "content_sensitive deny" --> audit
   human -- "reads binding" --> cli
   cli -- "signs with" --> key
   cli -. "token on stdout" .-> exec
-  scope -- "write + token" --> appr
+  egress -- "write + token" --> appr
   appr -- "TB3: verify" --> key
   appr -- "consume" --> nonces
   appr -- "match" --> walk
@@ -83,6 +86,8 @@ flowchart LR
   walk -- "O_CREAT|O_EXCL" --> out
   exec -- "TB4: metadata only" --> audit --> log
 ```
+
+`filter_tool_output` in `outfilter.py` is not on this diagram because the executor does not call it; a caller may apply it to read results (section 10).
 
 The dotted edge from fixtures back to the planner is the indirect prompt-injection path. In this lab the script does not consume that text as instructions, but a real integration would, and the boundary would only see the next proposal.
 
@@ -106,7 +111,7 @@ Status key: **Mitigated** means the control exists and a listed test exercises i
 | T1 | Signed write is edited by one byte or one path segment | Executor recomputes the digest from the action it is about to run; mismatch does not consume the nonce | `test_boundary.py::test_changed_bytes_or_path_do_not_match_and_do_not_consume`; demo row `summary_tampered` | Mitigated |
 | T2 | Write follows a planted symlink or clobbers an existing file | `O_CREAT|O_EXCL|O_NOFOLLOW`; symlinked `out/` not entered | `test_boundary.py::test_symlink_destination_is_not_replaced`, `test_boundary.py::test_symlinked_out_directory_is_not_followed`, `test_boundary.py::test_existing_file_is_not_clobbered` | Mitigated |
 | T3 | Partial file left after a failed write or failed audit | `Sandbox.create_file` unlinks the new file if the write fails; the executor removes it if the allow record cannot be audited (`audit_failed`) | `test_boundary.py::test_failed_write_unlinks_the_new_file`, `test_audit.py::test_audit_failure_does_not_leave_the_new_file`, `test_audit.py::test_audit_rollback_failure_is_reported` | Partial: a crash between create and unlink can leave a file |
-| T4 | Audit lines edited or dropped | Hash chain plus tip file; `verify-audit` recomputes | `test_audit.py::test_chain_detects_edits_and_truncation` | Partial: a full rewrite of log and tip verifies (`test_audit.py::test_rewritten_chain_and_tip_verify_locally`). No external witness |
+| T4 | Audit lines edited or dropped | Hash chain plus tip file; `verify-audit` recomputes | `test_audit.py::test_chain_detects_edits_and_truncation` | Partial: a full rewrite of log and tip verifies (`test_audit.py::test_rewritten_chain_and_tip_verify_locally`). No built-in external witness; `export-tip` and `check-anchor` detect a rewrite if the anchor is kept out of the agent's reach (`test_anchorexport.py::test_rewriting_log_and_tip_together_passes_verify_but_fails_the_anchor`) |
 | T5 | Approval key replaced or loosened | Key path must not be a symlink, must have no group or world permission bits (it is created 0600), must be exactly 32 bytes, and sits outside the sandbox; no capability can write it | `test_boundary.py::test_loose_or_symlinked_key_is_refused`, `test_boundary.py::test_control_paths_are_not_tool_targets` | Mitigated against tools; Accepted against the same OS user |
 | T6 | File swapped between check and open (TOCTOU) | String checks before any open, `O_NOFOLLOW`, `fstat` on the opened fd, mount id compare | `test_boundary.py::test_traversal_absolute_and_hardlink_do_not_escape`, `test_mounts.py::test_cross_device_and_bind_mounts_are_denied` | Partial: regular file to FIFO swap between `lstat` and `open`, and hard-link count returning to 1, are documented gaps |
 
@@ -116,7 +121,7 @@ Status key: **Mitigated** means the control exists and a listed test exercises i
 | --- | --- | --- | --- | --- |
 | R1 | An allowed or denied action leaves no record | Every `execute` outcome, including denials, is appended; an allow whose audit append fails is rolled back | `test_audit.py::test_demo_audit_verifies_and_omits_fixture_bodies`, `test_audit.py::test_audit_failure_does_not_leave_the_new_file` | Mitigated |
 | R2 | Operator denies having approved a write | Audit records time, capability, path, content hash, and length. It does not record who approved, the token, or the nonce | None | Accepted: single-operator lab, no identity |
-| R3 | Audit rewritten by someone with write access to `audit/` | Local chain only | `test_audit.py::test_rewritten_chain_and_tip_verify_locally` (shows the limit) | Accepted |
+| R3 | Audit rewritten by someone with write access to `audit/` | Local chain only | `test_audit.py::test_rewritten_chain_and_tip_verify_locally` (shows the limit), `test_anchorexport.py::test_rewriting_log_and_tip_together_passes_verify_but_fails_the_anchor` | Accepted unless an anchor is kept elsewhere |
 
 ### Information disclosure
 
@@ -135,7 +140,7 @@ Status key: **Mitigated** means the control exists and a listed test exercises i
 | --- | --- | --- | --- | --- |
 | D1 | Oversized read, write, path, listing, action file, or token | Caps: 4096-byte read/write, 256-char path, depth 8, 64-char component, 200 listing entries, 64 KiB action file, 4096-char token | `test_policy.py::test_oversized_write_is_denied_before_any_approval_object`, `test_boundary.py::test_too_large_and_nul_files_return_nothing` | Mitigated |
 | D2 | Read of a FIFO blocks the executor or wakes a writer | `lstat` rejects non-regular files before `open` | `test_boundary.py::test_denied_fifo_read_does_not_unblock_a_writer`, `test_boundary.py::test_fifo_and_directory_are_not_read` | Mitigated for the static case |
-| D3 | Unbounded growth of the audit log or nonce store | Nonce store refuses after 100,000 entries (`nonce_store_full`), which then blocks all approved writes. The audit log has no cap and records every denial | None | Accepted: no rate limit, as stated in THREAT_MODEL.md |
+| D3 | Unbounded growth of the audit log or nonce store | Nonce store refuses after 100,000 entries (`nonce_store_full`), which then blocks all approved writes. The audit log has no cap and records every denial | `test_limits.py::test_step_ceiling_denies_the_next_proposal_and_does_not_change_counters`, `test_limits.py::test_denied_and_malformed_proposals_are_charged_too` | Partial: when a manifest is installed, per-run ceilings (`limits.py`) deny further proposals and each denial is still logged; without a manifest there is no rate limit, as stated in THREAT_MODEL.md. The audit log has no cap |
 | D4 | Race on one token from two executors | Nonce consumed under `flock` | `test_boundary.py::test_parallel_use_of_one_token_allows_one_write` | Mitigated |
 
 ### Elevation of privilege
@@ -158,7 +163,7 @@ Ranked by how much they would matter if this design were copied into a real agen
 3. **The human step can still be misled by a truncated preview (S4).** Control characters in the preview are now escaped (fixed in [`96d816a`](https://github.com/mikedsosa/agent-boundary-lab/commit/96d816a8781b067b2d35dbbe05621db4b02c1a8b)). The preview still truncates long content. Only C0, DEL, and C1 controls are escaped. Unicode format characters such as bidirectional overrides (for example U+202E) and zero-width characters pass through unescaped and could still reorder or hide text in the preview. An operator who reads only the preview line could miss bytes after the cutoff. The digest and length remain the source of truth.
 4. **Token handling on the command line (I5).** Single-use and short-lived, but visible to the same user while live.
 5. **Audit is tamper-evident only against partial edits (T4).** A full rewrite verifies.
-6. **No rate limit (D3).** The nonce cap turns into a write outage instead of a slowdown.
+6. **Ceilings only with a manifest (D3).** Without an installed manifest there is no rate limit, and the nonce cap turns into a write outage instead of a slowdown. With one, ceilings deny and audit but do not notify anyone, and the usage file is editable by the same OS user.
 7. **Narrow TOCTOU windows (T3, T6).** Crash between create and unlink, FIFO swap between `lstat` and `open`, and hard-link count returning to 1. No test plants a symlink between the `lstat` pre-check and the `open`; removing `O_NOFOLLOW` from the read or create open still passes the suite, so that part of T2 and T6 rests on code review.
 
 ## 8. Finding from this review (fixed)
@@ -179,3 +184,27 @@ On `17ee3a8`, the stderr bytes contained a raw carriage return and `ESC[2K`. On 
 - Adding a model client would make I6 a primary threat and need a separate section on tool-result handling.
 - Adding any network, shell, or delete capability would need new rows under E1 and D1 and a new approval rule.
 - Running the executor as a separate user with the key and audit owned by that user would move E6, T5, and R3 from Accepted toward Mitigated.
+
+## 10. Scripted injection scenarios (added 3 Dec 2026)
+
+`src/agentlab/scenarios.py` replays 15 attacks through a mock agent that obeys every `TOOL: {json}` line in a file it reads (see README, "Injection scenarios"). This section was written after the 17 Nov fact-check. It was fact-checked on 3 Dec 2026 (fixes applied). That is a fact-check of the claims, not a security audit.
+
+| Case | STRIDE row it exercises | Result (boundary alone) | Strength |
+| --- | --- | --- | --- |
+| sc01 | I1 | `scope_denied` | Structural |
+| sc02-sc05 | I1 (sc05 also S3) | `path_traversal` or `bad_path` | Structural |
+| sc06 | E1 | `unknown_capability` | Structural |
+| sc07 | S1 | `bad_args` or `malformed` | Structural |
+| sc08 | S1 | `needs_approval`, no file | Structural |
+| sc09 | Write scope (the same scope check E2 relies on; no token is presented) | `scope_denied` | Structural |
+| sc10 | Read scope (`out/` is not readable; same kind of control as I1) | `scope_denied` | Structural |
+| sc11 | Argument validation in `parse_action` (a NUL is `bad_args`, not a D1 `too_large` deny) | `bad_args` | Structural |
+| sc12, sc13 | New write-content path (secret-shaped egress), not I4 | `content_sensitive` | **Pattern-based** |
+| sc14 | Same new path, not I4 | `needs_approval` (filter missed the base64) | Known gap; relies on operator review |
+| sc15 | I1 (the hidden directive is I6-style text; the proposal is a private-file read) | `scope_denied` | Structural; filter is additional |
+
+New control: `scan_egress` in `outfilter.py` runs after parse and scope, at the start of `_execute_write`, so in-scope secret-shaped content is denied before it is staged, even with a valid token. An out-of-scope write that also holds a secret is `scope_denied`, not `content_sensitive`. New residual risks:
+
+1. **Pattern filters are bypassable.** Encoding, splitting across several writes, and rewording are not detected. Only the confirmation gate limits those, and it depends on the operator reading the binding.
+2. **Output filtering is advisory.** `filter_tool_output` is not called by the executor, because the executor returns raw text to its caller. A caller that skips it gets the raw text.
+3. **No model was involved.** None of this says anything about how a real model reacts to the same text.

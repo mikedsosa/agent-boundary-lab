@@ -107,12 +107,16 @@ Writes create the final name with `O_CREAT|O_EXCL|O_NOFOLLOW` and mode `0644` wi
 
 Records are one canonical JSON object per line. The hash covers every field except `hash`, including `prev`. The tip file is replaced after the line is synced. `verify` recomputes the chain and compares the tip.
 
-The record cannot carry a `content` or `token` field: the field set is exact, and a bad event fails the append. If the append fails after a create, the executor unlinks that regular file and returns `audit_failed`. A crash before that unlink can leave the file. A full rewrite of the log and the tip still verifies; there is no external witness.
+The record cannot carry a `content` or `token` field: the field set is exact, and a bad event fails the append. If the append fails after a create, the executor unlinks that regular file and returns `audit_failed`. A crash before that unlink can leave the file. A full rewrite of the log and the tip still verifies; there is no built-in external witness; `export-tip` and `check-anchor` detect a rewrite if the anchor is kept out of the agent's reach.
+
+## Stop, ceilings and manifest
+
+`revocation.py`, `limits.py`, `manifest.py` and `policysnap.py` add four checks at the front of `Executor.execute`, in this order: the stop state (read from `operator/revocation.json` on every call), the manifest requirement (strict mode only), the drift check (only when `operator/baseline.json` exists; `policy_drift` or `manifest_drift`) and the ceilings (`operator/usage.json`, charged under a file lock). After parsing, the executor denies a capability the manifest does not list. The approval check also refuses a token issued before or at the last reinstate. A file that exists and cannot be read as expected stops the agent. When a manifest is installed, `_commit` adds `agent_id` and `manifest_sha256` to each audit event; without one the event shape is unchanged.
 
 ## What is intentionally absent
 
 - A model client, including a local Ollama adapter. Adding one would put a download or a daemon on the default path.
 - Shell, network, and mail tools.
 - A mutable approval file inside the sandbox.
-- An external log witness, a second person, and a rate limit.
+- An external log witness, a second person, and a real token or dollar meter.
 - A separate uid or a kernel sandbox. Those would change the claim this process can make, and they are not implemented.

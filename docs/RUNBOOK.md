@@ -70,6 +70,29 @@ Do not delete the workspace as a cleanup step until you have copied out whatever
 
 On failure, stop the demo, keep the directory, and do not truncate the log to "repair" it. If you stored a tip somewhere else, compare it. This runbook does not do that copy for you.
 
+## Stop the agent
+
+```bash
+PYTHONPATH=src python3 -m agentlab revoke --workspace var/demo --reason "drill"
+PYTHONPATH=src python3 -m agentlab status --workspace var/demo
+PYTHONPATH=src python3 -m agentlab reinstate --workspace var/demo
+```
+
+While the stop is set, every `execute` prints `reason=revoked` and exits 3, and `approve --confirm` refuses to sign. `revoke` and `reinstate` are written into the audit log as operator events. After `reinstate`, tokens issued earlier, or in the same second as the reinstate, fail with `approval_revoked`; wait a second, then issue a new one. If `execute` prints `revocation_unreadable`, the state file was damaged; the agent stays stopped until you replace it. A manifest (`init-agent`) adds ceilings: `limit_*` denials mean a ceiling was reached, and `reset-usage` starts a new run once you have looked at the log.
+
+This is how the lab's operator stops the local demo. It is not an incident-response procedure for a deployed agent.
+
+## Check for drift and export the audit tip
+
+```bash
+PYTHONPATH=src python3 -m agentlab accept-baseline --workspace var/demo
+PYTHONPATH=src python3 -m agentlab drift-check --workspace var/demo
+PYTHONPATH=src python3 -m agentlab export-tip --workspace var/demo --out /path/outside/anchor.json
+PYTHONPATH=src python3 -m agentlab check-anchor --workspace var/demo --anchor /path/outside/anchor.json
+```
+
+`drift-check` prints `drift=none`, or names what changed (`policy`, `manifest`). If it names something, find out who changed it before you run `accept-baseline`, because accepting records the change as allowed. Keep the exported tip somewhere the agent's user cannot write; the file has no signature. Run `check-anchor` before `export-tip`; exporting after a rewrite anchors the rewritten log. For suspected misuse, follow `docs/AGENT-MISUSE-RUNBOOK.md`.
+
 ## Key and tokens
 
 The key is created at `operator/approval.key` on first open, 32 random bytes, mode `0600`. The directory is mode `0700`. A group- or world-readable key is refused. A symlink at the key path is refused.

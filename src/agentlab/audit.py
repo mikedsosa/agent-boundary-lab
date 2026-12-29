@@ -28,6 +28,7 @@ AUDIT_FIELDS = (
     "content_sha256",
     "content_len",
 )
+AGENT_FIELDS = ("agent_id", "manifest_sha256")
 _HASH = re.compile(r"[0-9a-f]{64}")
 _STRING_FIELDS = ("outcome", "reason", "detail", "capability", "path", "content_sha256")
 
@@ -111,7 +112,11 @@ def verify(path: Path, tip_path: Path | None = None) -> tuple[bool, str]:
 
 
 def _validate_event(event: dict) -> None:
-    if type(event) is not dict or set(event) != set(AUDIT_FIELDS):
+    # Agent fields are optional as a pair: both present when a manifest is loaded.
+    if type(event) is not dict or set(event) not in (
+        set(AUDIT_FIELDS),
+        set(AUDIT_FIELDS) | set(AGENT_FIELDS),
+    ):
         raise RuntimeError("audit event fields are not exact")
     if type(event["ts"]) is not int or type(event["content_len"]) is not int:
         raise RuntimeError("audit integers are wrong")
@@ -121,6 +126,10 @@ def _validate_event(event: dict) -> None:
         value = event[key]
         if type(value) is not str or len(value) > 300 or "\n" in value or "\r" in value:
             raise RuntimeError("audit strings are wrong")
+    if "agent_id" in event:
+        for key in AGENT_FIELDS:
+            if type(event[key]) is not str or len(event[key]) > 64:
+                raise RuntimeError("audit agent fields are wrong")
     if len(event["detail"]) > 200:
         raise RuntimeError("audit detail is too long")
 

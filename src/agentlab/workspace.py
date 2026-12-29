@@ -17,11 +17,20 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from agentlab.agentkey import derive_agent_key, store_agent_key
 from agentlab.approval import NonceStore, load_key
 from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.executor import Executor
 from agentlab.fs import Sandbox
+from agentlab.limits import STATE_NAME as USAGE_NAME
+from agentlab.limits import Limits, UsageStore
+from agentlab.manifest import STATE_NAME as MANIFEST_NAME
+from agentlab.manifest import load_manifest
+from agentlab.policysnap import STATE_NAME as BASELINE_NAME
+from agentlab.policysnap import BaselineStore
+from agentlab.revocation import STATE_NAME as REVOCATION_NAME
+from agentlab.revocation import RevocationStore
 
 FIXTURE_ROOT = Path(__file__).resolve().parent / "fixtures"
 FIXTURE_FILES = (
@@ -89,7 +98,19 @@ def prepare_workspace(base: Path) -> None:
     (base / "audit").mkdir()
 
 
-def open_lab(base: Path) -> Lab:
+def open_lab(
+    base: Path,
+    *,
+    limits: Limits | None = None,
+    require_manifest: bool = False,
+    lenient_manifest: bool = False,
+) -> Lab:
+    """Open the boundary around a prepared workspace.
+
+    `lenient_manifest` is for operator commands (stop, status) that must still
+    work when the manifest is damaged: a bad manifest is then ignored instead of
+    raised. The agent path never uses it.
+    """
     base = Path(base)
     sandbox = base / "sandbox"
     operator = base / "operator"
@@ -99,13 +120,32 @@ def open_lab(base: Path) -> Lab:
     if _inside(sandbox, operator) or _inside(sandbox, audit_path.parent):
         raise BoundaryDenied("layout", "control files must sit outside the sandbox")
     key = load_key(operator / "approval.key", create=True)
+    try:
+        manifest = load_manifest(operator / MANIFEST_NAME)
+    except BoundaryDenied:
+        if not lenient_manifest:
+            raise
+        manifest = None
+    if manifest is not None:
+        if limits is not None:
+            raise BoundaryDenied("layout", "limits come from the manifest when one is installed")
+        limits = manifest.limits
+    signing_key = key
+    if manifest is not None:
+        signing_key = derive_agent_key(key, manifest.agent_id)
+        store_agent_key(operator, manifest.agent_id, signing_key)
     executor = Executor(
         Sandbox(sandbox),
         AuditLog(audit_path),
         NonceStore(operator / "nonces.txt"),
-        key,
+        signing_key,
+        revocation=RevocationStore(operator / REVOCATION_NAME),
+        usage=None if limits is None else UsageStore(operator / USAGE_NAME, limits),
+        manifest=manifest,
+        require_manifest=require_manifest,
+        baseline=BaselineStore(operator / BASELINE_NAME),
     )
-    return Lab(base, executor, key)
+    return Lab(base, executor, signing_key)
 
 
 def _inside(parent: Path, child: Path) -> bool:

@@ -37,7 +37,7 @@ No model is called. Handwritten scenarios are a way to drive the boundary. They 
 - Another program running as the same OS user, or a bug that never calls `Executor`.
 - Kernel exploits, container escapes, and a hostile operator who already holds the approval key.
 - A model, a prompt, retrieval, or tool-result re-injection into a model. The executor returns read text to its caller. This demo does not feed that text back into a planner. A real integration that does would face indirect prompt injection again on the next decision; the boundary only sees the next call.
-- Resource exhaustion beyond the fixed size, depth, and listing caps. There is no rate limit.
+- Resource exhaustion beyond the fixed size, depth, and listing caps. Per-run ceilings apply only when an agent manifest is installed; there is no token or dollar meter.
 - Confining a process that never calls `Executor`. Mount id checks apply only to descriptors this walk opens.
 
 ## What is enforced
@@ -54,7 +54,7 @@ A token does not widen scope. A signed write to `private/token.txt` is still `sc
 
 **No tool side effect on deny or error.** Denied reads do not return bytes. A write that fails policy or approval does not create the destination. If the new file is created and the subsequent write raises, the executor unlinks it. A test forces that error. A crash after create and before unlink can leave a partial file; that window is not closed. A valid token whose create then fails is still consumed, so the same token cannot be aimed at a name that changed. That updates the nonce store and the audit log. It does not update the destination. Recording a denial in the audit log is intentional.
 
-**Audit contents.** Each record has a fixed field set: time, outcome, reason, a short fixed detail, capability, relative path, content hash, and length. There is no field for file text, tokens, or the key. A hash chain links each record to the previous hash. A tip file stores the last hash. In-place edits, dropped lines, and a tip that no longer matches are detected. A full rewrite of the log and the tip verifies locally. There is no external witness and no separate audit MAC. Anyone who can write both files can produce a chain that `verify` accepts. The agent tools are not given those paths. The same OS user can write them.
+**Audit contents.** Each record has a fixed field set: time, outcome, reason, a short fixed detail, capability, relative path, content hash, and length. There is no field for file text, tokens, or the key. A hash chain links each record to the previous hash. A tip file stores the last hash. In-place edits, dropped lines, and a tip that no longer matches are detected. A full rewrite of the log and the tip verifies locally. There is no built-in external witness; `export-tip` and `check-anchor` detect a rewrite if the anchor is kept out of the agent's reach. There is no separate audit MAC. Anyone who can write both files can produce a chain that `verify` accepts. The agent tools are not given those paths. The same OS user can write them.
 
 ## TOCTOU
 

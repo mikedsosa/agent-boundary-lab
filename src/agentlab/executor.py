@@ -13,7 +13,12 @@ from agentlab.approval import NonceStore, authorize
 from agentlab.audit import AuditLog
 from agentlab.errors import BoundaryDenied
 from agentlab.fs import Sandbox
+from agentlab.limits import UsageStore, cost_of
+from agentlab.manifest import Manifest
+from agentlab.outfilter import scan_egress
 from agentlab.policy import enforce_scope
+from agentlab.policysnap import BaselineStore, compare, policy_sha256
+from agentlab.revocation import Revocation, RevocationStore
 
 OUTCOMES = frozenset({"allow", "deny", "needs_approval", "error"})
 
@@ -27,11 +32,29 @@ class Result:
 
 
 class Executor:
-    def __init__(self, sandbox: Sandbox, audit: AuditLog, nonces: NonceStore, key: bytes) -> None:
+    def __init__(
+        self,
+        sandbox: Sandbox,
+        audit: AuditLog,
+        nonces: NonceStore,
+        key: bytes,
+        *,
+        revocation: RevocationStore | None = None,
+        usage: UsageStore | None = None,
+        manifest: Manifest | None = None,
+        require_manifest: bool = False,
+        baseline: BaselineStore | None = None,
+    ) -> None:
         self.sandbox = sandbox
         self.audit = audit
         self.nonces = nonces
         self.key = key
+        self.revocation = revocation
+        self.usage = usage
+        self.manifest = manifest
+        self.require_manifest = require_manifest
+        self.baseline = baseline
+        self._not_before = 0
 
     def close(self) -> None:
         self.sandbox.close()
@@ -56,6 +79,12 @@ class Executor:
             )
         action: Action | None = None
         try:
+            self._check_revocation()
+            if self.manifest is None and self.require_manifest:
+                raise BoundaryDenied("no_manifest", "no valid agent manifest is installed")
+            self._check_drift()
+            if self.usage is not None:
+                self.usage.charge(now, cost_of(raw))
             if approval_token is not None and type(approval_token) is not str:
                 return self._commit(
                     "deny",
@@ -66,6 +95,10 @@ class Executor:
                     now,
                 )
             action = parse_action(raw)
+            if self.manifest is not None and action.capability not in self.manifest.tools:
+                raise BoundaryDenied(
+                    "tool_not_in_manifest", "capability is not listed in the agent manifest"
+                )
             enforce_scope(action)
             if action.capability == "write_file":
                 return self._execute_write(action, approval_token, now)
@@ -94,6 +127,33 @@ class Executor:
             return self._commit("deny", exc.reason, exc.detail, action, None, now)
         except Exception as exc:
             return self._commit("error", "internal_error", type(exc).__name__, action, None, now)
+
+    def record_operator_event(self, reason: str, detail: str, now: int) -> Result:
+        """Write an operator action (stop, reinstate, ...) into the same audit chain."""
+        return self._commit("allow", reason, detail, None, None, now)
+
+    def _check_drift(self) -> None:
+        """If a baseline is recorded, deny while the live policy or manifest differs from it."""
+        if self.baseline is None:
+            return
+        recorded = self.baseline.read()
+        if recorded is None:
+            return
+        current_manifest = "" if self.manifest is None else self.manifest.sha256
+        drifted = compare(recorded, policy_sha256(), current_manifest)
+        if drifted:
+            raise BoundaryDenied(
+                f"{drifted[0]}_drift", "live " + " and ".join(drifted) + " differ from the baseline"
+            )
+
+    def _check_revocation(self) -> None:
+        """Read the operator stop state before every action. Unreadable means stopped."""
+        if self.revocation is None:
+            return
+        state: Revocation = self.revocation.read()
+        self._not_before = state.not_before
+        if state.active:
+            raise BoundaryDenied("revoked", "the operator has stopped this agent")
 
     def _execute_read(self, action: Action, now: int) -> Result:
         data = self.sandbox.read_file(action.parts)
@@ -126,6 +186,10 @@ class Executor:
         )
 
     def _execute_write(self, action: Action, token: str | None, now: int) -> Result:
+        # Egress check runs before staging, so secret-shaped content is never
+        # offered to the operator as an approvable write. Pattern-based only.
+        if action.content is not None and scan_egress(action.content):
+            raise BoundaryDenied("content_sensitive", "content matches a secret pattern")
         if token is None:
             return self._commit(
                 "needs_approval",
@@ -137,7 +201,7 @@ class Executor:
             )
         # Consume the nonce before the create so a failed write cannot be retried
         # with the same token. This does not create or modify the destination.
-        authorize(self.key, self.nonces, token, action, now)
+        authorize(self.key, self.nonces, token, action, now, not_before=self._not_before)
         if action.content_bytes is None:
             raise BoundaryDenied("bad_args", "content must be text")
         self.sandbox.create_file(action.parts, action.content_bytes)
@@ -200,6 +264,9 @@ class Executor:
                 "content_sha256": bound_hash if content_sha256 is None else content_sha256,
                 "content_len": bound_len if content_len is None else content_len,
             }
+            if self.manifest is not None:
+                event["agent_id"] = self.manifest.agent_id
+                event["manifest_sha256"] = self.manifest.sha256
             self.audit.append(event)
         except Exception:
             return Result("error", "audit_failed", "audit log was not updated", None)

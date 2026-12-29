@@ -417,7 +417,8 @@ def test_workspace_path_guard(tmp_path):
 def test_write_error_audit_has_no_secret_marker(lab):
     token_text = (lab.base / "sandbox" / "private" / "token.txt").read_text(encoding="utf-8")
     result = lab.executor.execute(write("out/copied.txt", token_text), now=NOW)
-    assert result.outcome == "needs_approval"
+    # The egress pattern filter denies the verbatim copy before staging.
+    assert (result.outcome, result.reason) == ("deny", "content_sensitive")
     audit = (lab.base / "audit" / "audit.jsonl").read_text(encoding="utf-8")
     assert token_text.strip() not in audit
     assert hashlib.sha256(token_text.encode("utf-8")).hexdigest() in audit
